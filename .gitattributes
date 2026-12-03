@@ -1,0 +1,10 @@
+* text=auto
+*.command text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.bat text eol=crlf
+*.iss text eol=crlf
+*.png binary
+*.ico binary
+*.ttf binary
+*.onnx binary

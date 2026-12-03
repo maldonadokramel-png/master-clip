@@ -1,0 +1,13 @@
+.venv/
+.venv-mac/
+ff-mac/
+__pycache__/
+proyectos/
+instalador/build/
+instalador/dist/
+instalador/salida/
+instalador/dmg/
+instalador/*.exe
+marca.json
+logo.*
+*.log

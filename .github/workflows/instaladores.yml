@@ -1,0 +1,104 @@
+# Crea los instaladores de Master Clip para Windows (.exe) y Mac (.dmg).
+# Se ejecuta en las maquinas gratuitas de GitHub: Actions > "Instaladores" > Run workflow,
+# o automaticamente al crear una etiqueta v1.2.3. Los archivos quedan en "Artifacts"
+# (y en Releases si fue por etiqueta).
+name: Instaladores
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: FFmpeg (con libass)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip -OutFile ff.zip
+          Expand-Archive ff.zip -DestinationPath ff
+          $bin = (Get-ChildItem ff -Recurse -Filter ffmpeg.exe | Select-Object -First 1).DirectoryName
+          & "$bin\ffmpeg.exe" -hide_banner -filters | Select-String " ass " ; if (-not $?) { exit 1 }
+          "MC_FFMPEG_DIR=$bin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Empaquetar
+        working-directory: instalador
+        run: |
+          python make_icon.py
+          python -m PyInstaller MasterClip.spec --noconfirm
+      - name: Instalador (Inno Setup)
+        working-directory: instalador
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" MasterClip.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MasterClip-Windows
+          path: instalador/salida/MasterClipSetup.exe
+          compression-level: 0
+      - name: Publicar en Releases
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: instalador/salida/MasterClipSetup.exe
+
+  mac:
+    strategy:
+      matrix:
+        include:
+          - runner: macos-14        # Apple Silicon (M1, M2, M3, M4)
+            arch: arm64
+          - runner: macos-13        # Mac con Intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: FFmpeg estatico (con libass)
+        run: |
+          mkdir -p ff
+          curl -sSL -o ff/ffmpeg.zip "https://ffmpeg.martin-riedl.de/redirect/latest/macos/${{ matrix.arch == 'arm64' && 'arm64' || 'amd64' }}/release/ffmpeg.zip"
+          curl -sSL -o ff/ffprobe.zip "https://ffmpeg.martin-riedl.de/redirect/latest/macos/${{ matrix.arch == 'arm64' && 'arm64' || 'amd64' }}/release/ffprobe.zip"
+          cd ff && unzip -o ffmpeg.zip && unzip -o ffprobe.zip && chmod +x ffmpeg ffprobe
+          ./ffmpeg -hide_banner -filters | grep " ass " || (echo "FFmpeg sin libass" && exit 1)
+          echo "MC_FFMPEG_DIR=$PWD" >> $GITHUB_ENV
+      - name: Empaquetar
+        working-directory: instalador
+        run: |
+          python make_icon.py
+          python -m PyInstaller MasterClip.spec --noconfirm
+      - name: Crear .dmg
+        working-directory: instalador
+        run: |
+          mkdir -p dmg salida
+          cp -R "dist/Master Clip.app" dmg/
+          ln -s /Applications dmg/Aplicaciones
+          hdiutil create -volname "Master Clip" -srcfolder dmg -ov -format UDZO "salida/MasterClip-Mac-${{ matrix.arch }}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MasterClip-Mac-${{ matrix.arch }}
+          path: instalador/salida/*.dmg
+          compression-level: 0
+      - name: Publicar en Releases
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: instalador/salida/*.dmg
