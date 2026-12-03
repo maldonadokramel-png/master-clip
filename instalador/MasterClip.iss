@@ -39,12 +39,12 @@ Source: "dist\MasterClip\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdi
 
 [Icons]
 Name: "{group}\Master Clip"; Filename: "{app}\{#AppExe}"
-Name: "{group}\Carpeta de clips"; Filename: "{userprofile}\Videos\Master Clip\proyectos"
+Name: "{group}\Carpeta de clips"; Filename: "{%USERPROFILE}\Videos\Master Clip\proyectos"
 Name: "{group}\Desinstalar Master Clip"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Master Clip"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Dirs]
-Name: "{userprofile}\Videos\Master Clip\proyectos"; Flags: uninsneveruninstall
+Name: "{%USERPROFILE}\Videos\Master Clip\proyectos"; Flags: uninsneveruninstall
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Abrir Master Clip ahora"; Flags: nowait postinstall skipifsilent
