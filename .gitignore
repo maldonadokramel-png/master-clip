@@ -11,3 +11,4 @@ instalador/*.exe
 marca.json
 logo.*
 *.log
+ventana/

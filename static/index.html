@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Master Clip</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C8FF3D'/%3E%3Cpath d='M8 23V9l8 8 8-8v14' stroke='%230B0C0F' stroke-width='3.2' fill='none' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="256x256" href="/static/icon.png">
+<link rel="alternate icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C8FF3D'/%3E%3Cpath d='M8 23V9l8 8 8-8v14' stroke='%230B0C0F' stroke-width='3.2' fill='none' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#0B0C0F; --panel:#14161B; --panel2:#1B1E25; --line:#262A33; --text:#F2F3F5;
@@ -499,6 +500,11 @@ $("#bSave").onclick=async()=>{await post("/api/brand",{brand_color:bBrand,logo_p
 function applyDefaults(b){$("#aspect").value=b.aspect;$("#style").value=b.style;color=b.color;kwColor=b.kw_color;
   swatches($("#swColor"),COLORS,color,c=>color=c);swatches($("#swKw"),COLORS,kwColor,c=>kwColor=c);
   CHECKS.forEach(k=>{if(k in b)$("#"+k).checked=!!b[k]})}
+
+// aviso al cerrar la ventana si hay un video en proceso
+let BUSY=false;
+window.addEventListener("beforeunload",e=>{if(BUSY){e.preventDefault();e.returnValue="";}});
+setInterval(async()=>{try{const l=await api("/api/projects");BUSY=l.some(p=>p.status==="running"||p.status==="queued")}catch{}},4000);
 
 // ---------------- inicio
 (async()=>{STATUS=await api("/api/status");

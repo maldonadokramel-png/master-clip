@@ -36,7 +36,8 @@ if IS_WIN:
                     binaries.append((dll, f"nvidia/{sub}/bin"))
 
 hidden = ["engine", "yt_dlp_ejs", "deno"]
-hidden += ["pystray._darwin"] if IS_MAC else ["pystray._win32"]
+hidden += (["pystray._darwin", "webview", "webview.platforms.cocoa"] if IS_MAC
+           else ["pystray._win32"])
 
 a = Analysis(
     [os.path.join(ROOT, "app.py")],

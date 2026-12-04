@@ -1,4 +1,4 @@
-﻿"""Master Clip - servidor local con icono en la bandeja del sistema (Windows y Mac)."""
+"""Master Clip - servidor local con icono en la bandeja del sistema (Windows y Mac)."""
 import json
 import os
 import re
@@ -22,7 +22,7 @@ if sys.stdout is None or sys.stderr is None:  # exe sin consola
 
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory  # noqa: E402
 
-PORT = 5577
+PORT = int(os.environ.get("MC_PORT", "5577"))
 URL = f"http://127.0.0.1:{PORT}"
 STATIC = os.path.join(engine.APP_DIR, "static")
 app = Flask(__name__, static_folder=STATIC, static_url_path="/static")
@@ -48,7 +48,7 @@ def resolve_local(text):
     if os.path.isfile(p):
         return os.path.abspath(p)
     folder, name = os.path.split(p)
-    simple = lambda s: re.sub(r"[\sÂ â€¯]+", " ", s).lower()  # noqa: E731
+    simple = lambda s: re.sub(r"[\s\u00a0\u202f]+", " ", s).lower()  # noqa: E731
     if os.path.isdir(folder):
         for f in os.listdir(folder):
             if simple(f) == simple(name):
@@ -209,7 +209,7 @@ def clip_text(pid, name):
 @app.delete("/api/projects/<pid>")
 def delete_project(pid):
     if pid in JOBS and JOBS[pid]["status"] in ("running", "queued"):
-        return jsonify(error="EstÃ¡ en proceso"), 409
+        return jsonify(error="Está en proceso"), 409
     shutil.rmtree(engine.project_dir(pid), ignore_errors=True)
     JOBS.pop(pid, None)
     return jsonify(ok=True)
@@ -441,16 +441,95 @@ def run_tray():
         ic.visible = True
         if engine.IS_WIN:
             try:
-                ic.notify("Master Clip estÃ¡ abierto. BÃºscalo aquÃ­, junto al reloj.",
+                ic.notify("Master Clip está abierto. Búscalo aquí, junto al reloj.",
                           "Master Clip")
             except Exception:  # noqa: BLE001
                 pass
     icon.run(setup=ready)
 
 
+def find_window_engine():
+    """Edge o Chrome instalados (en Windows se usan solo como motor de la ventana)."""
+    if not engine.IS_WIN:
+        return None
+    roots = [os.environ.get(k) for k in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA")]
+    for sub in (("Microsoft", "Edge", "Application", "msedge.exe"),
+                ("Google", "Chrome", "Application", "chrome.exe")):
+        for r in filter(None, roots):
+            p = os.path.join(r, *sub)
+            if os.path.isfile(p):
+                return p
+    return None
+
+
+def window_args(exe):
+    prof = os.path.join(engine.DATA_DIR, "ventana")
+    return [exe, f"--app={URL}", f"--user-data-dir={prof}", "--window-size=1340,900",
+            "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+            "--disable-features=Translate,msEdgeSidebarV2,msUndersideButton",
+            "--disable-sync", "--hide-crash-restore-bubble"]
+
+
+def open_window():
+    """Abre (otra) ventana de Master Clip. Devuelve el proceso o None."""
+    exe = find_window_engine()
+    if exe:
+        try:
+            return subprocess.Popen(window_args(exe), creationflags=engine.NO_WINDOW)
+        except OSError:
+            pass
+    return None
+
+
+def quit_all():
+    for j in JOBS.values():
+        j["cancel"] = True
+    os._exit(0)
+
+
+def run_window_windows():
+    """Ventana propia (sin barra de direcciones ni pestañas). Al cerrarla, se cierra todo."""
+    proc = open_window()
+    if proc is None:
+        return False
+    proc.wait()
+    # el perfil propio puede seguir vivo un instante (otra ventana abierta): esperar
+    prof = os.path.join(engine.DATA_DIR, "ventana")
+    for _ in range(3):
+        time.sleep(1)
+        if not _profile_in_use(prof):
+            break
+    quit_all()
+    return True
+
+
+def _profile_in_use(prof):
+    """True si queda alguna ventana de Master Clip abierta (otra instancia del perfil)."""
+    try:
+        r = subprocess.run(["wmic", "process", "where", "name='msedge.exe' or name='chrome.exe'",
+                            "get", "CommandLine"], capture_output=True, text=True,
+                           creationflags=engine.NO_WINDOW, timeout=5)
+        return prof.lower() in r.stdout.lower()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def run_window_mac():
+    """Ventana nativa de macOS (WebKit)."""
+    try:
+        import webview
+    except ImportError:
+        return False
+    webview.create_window("Master Clip", URL, width=1340, height=900, min_size=(900, 640))
+    webview.start()
+    quit_all()
+    return True
+
+
 def main():
     if already_running():
-        open_browser()
+        if not open_window():
+            open_browser()
         return
     print(f"\n  MASTER CLIP listo en {URL}\n")
     server = threading.Thread(
@@ -458,8 +537,19 @@ def main():
                                use_reloader=False),
         daemon=True)
     server.start()
-    if not os.environ.get("MC_NO_BROWSER"):
-        threading.Timer(1.5, lambda: open_browser()).start()
+    for _ in range(50):  # esperar a que el servidor responda
+        if already_running():
+            break
+        time.sleep(0.1)
+    if os.environ.get("MC_NO_BROWSER"):
+        server.join()
+        return
+    if engine.IS_WIN and run_window_windows():
+        return
+    if engine.IS_MAC and run_window_mac():
+        return
+    # sin motor de ventana: navegador + icono en la bandeja
+    open_browser()
     if os.environ.get("MC_NO_TRAY"):
         server.join()
     else:
