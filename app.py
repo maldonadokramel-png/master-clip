@@ -1,4 +1,4 @@
-"""Master Clip - servidor local con icono en la bandeja del sistema (Windows y Mac)."""
+﻿"""Master Clip - servidor local con icono en la bandeja del sistema (Windows y Mac)."""
 import json
 import os
 import re
@@ -48,7 +48,7 @@ def resolve_local(text):
     if os.path.isfile(p):
         return os.path.abspath(p)
     folder, name = os.path.split(p)
-    simple = lambda s: re.sub(r"[\s  ]+", " ", s).lower()  # noqa: E731
+    simple = lambda s: re.sub(r"[\sÂ â€¯]+", " ", s).lower()  # noqa: E731
     if os.path.isdir(folder):
         for f in os.listdir(folder):
             if simple(f) == simple(name):
@@ -209,7 +209,7 @@ def clip_text(pid, name):
 @app.delete("/api/projects/<pid>")
 def delete_project(pid):
     if pid in JOBS and JOBS[pid]["status"] in ("running", "queued"):
-        return jsonify(error="Está en proceso"), 409
+        return jsonify(error="EstÃ¡ en proceso"), 409
     shutil.rmtree(engine.project_dir(pid), ignore_errors=True)
     JOBS.pop(pid, None)
     return jsonify(ok=True)
@@ -374,6 +374,28 @@ def logo_file():
 
 
 # ------------------------------------------------------------------ arranque
+def open_browser(url=URL):
+    """Abre la app en Chrome o Edge. En Windows el navegador predeterminado puede ser
+    Internet Explorer, que no puede mostrar Master Clip."""
+    if engine.IS_WIN:
+        roots = [os.environ.get(k) for k in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+        cands = []
+        for r in filter(None, roots):
+            cands += [os.path.join(r, "Google", "Chrome", "Application", "chrome.exe"),
+                      os.path.join(r, "Microsoft", "Edge", "Application", "msedge.exe")]
+        for exe in cands:
+            if os.path.isfile(exe):
+                try:
+                    subprocess.Popen([exe, url], creationflags=engine.NO_WINDOW)
+                    return
+                except OSError:
+                    pass
+    elif engine.IS_MAC and os.path.isdir("/Applications/Google Chrome.app"):
+        subprocess.Popen(["open", "-a", "Google Chrome", url])
+        return
+    webbrowser.open(url)
+
+
 def already_running():
     try:
         with urllib.request.urlopen(URL + "/api/ping", timeout=1.5) as r:
@@ -397,7 +419,7 @@ def run_tray():
     import pystray
 
     def open_app(icon=None, item=None):
-        webbrowser.open(URL)
+        open_browser()
 
     def open_folder_(icon=None, item=None):
         engine.open_path(engine.PROJECTS)
@@ -419,7 +441,7 @@ def run_tray():
         ic.visible = True
         if engine.IS_WIN:
             try:
-                ic.notify("Master Clip está abierto. Búscalo aquí, junto al reloj.",
+                ic.notify("Master Clip estÃ¡ abierto. BÃºscalo aquÃ­, junto al reloj.",
                           "Master Clip")
             except Exception:  # noqa: BLE001
                 pass
@@ -428,7 +450,7 @@ def run_tray():
 
 def main():
     if already_running():
-        webbrowser.open(URL)
+        open_browser()
         return
     print(f"\n  MASTER CLIP listo en {URL}\n")
     server = threading.Thread(
@@ -437,7 +459,7 @@ def main():
         daemon=True)
     server.start()
     if not os.environ.get("MC_NO_BROWSER"):
-        threading.Timer(1.5, lambda: webbrowser.open(URL)).start()
+        threading.Timer(1.5, lambda: open_browser()).start()
     if os.environ.get("MC_NO_TRAY"):
         server.join()
     else:
