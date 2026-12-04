@@ -213,19 +213,74 @@ def settings_for(project, clip=None):
 
 
 # ============================================================== entrada
-def download_url(url, folder, log):
+def deno_path():
+    """Motor JavaScript que YouTube exige a yt-dlp (sin el, YouTube frena la descarga)."""
+    p = os.path.join(APP_DIR, "deno", "deno" + _EXE)
+    if os.path.isfile(p):
+        return p
+    try:
+        import deno
+        p = deno.find_deno_bin()
+        if p and os.path.isfile(p):
+            return p
+    except Exception:  # noqa: BLE001
+        pass
+    return shutil.which("deno")
+
+
+def download_url(url, folder, log, progress=lambda f: None, cancelled=lambda: False):
     import yt_dlp
     log("Descargando video del enlace...")
+    state = {"last": 0.0}
+
+    def hook(d):
+        if cancelled():
+            raise Cancelled()
+        if d.get("status") == "downloading":
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            done = d.get("downloaded_bytes") or 0
+            if total:
+                progress(done / total)
+            now = time.time()
+            if now - state["last"] > 4:
+                state["last"] = now
+                speed = (d.get("speed") or 0) / 1e6
+                pct = f"{100 * done / total:.0f}% · " if total else ""
+                log(f"  Descargando: {pct}{done / 1e6:.0f} MB · {speed:.1f} MB/s")
+        elif d.get("status") == "finished":
+            log("  Parte descargada, uniendo audio y video...")
+
     opts = {
         "outtmpl": os.path.join(folder, "fuente.%(ext)s"),
-        "format": "bv*[height<=1080]+ba/b[height<=1080]/b",
+        # mp4/h264 + m4a primero: se une sin recodificar
+        "format": ("bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/"
+                   "bv*[height<=1080]+ba/b[height<=1080]/b"),
         "merge_output_format": "mp4",
-        "quiet": True, "no_warnings": True, "noplaylist": True,
+        "quiet": True, "no_warnings": True, "noplaylist": True, "noprogress": True,
         "ffmpeg_location": os.path.dirname(FFMPEG),
+        "progress_hooks": [hook],
+        "concurrent_fragment_downloads": 4,
+        "retries": 5, "fragment_retries": 5,
     }
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        title = info.get("title") or "video"
+    dp = deno_path()
+    if dp:
+        opts["js_runtimes"] = {"deno": {"path": dp}}
+    else:
+        log("  Aviso: falta el motor JavaScript (Deno); YouTube puede ir lento.")
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            title = info.get("title") or "video"
+    except Cancelled:
+        raise
+    except Exception as e:  # noqa: BLE001
+        msg = str(e)
+        if "Cancelled" in type(e).__name__ or cancelled():
+            raise Cancelled() from e
+        if "Sign in" in msg or "age" in msg.lower():
+            raise RuntimeError("YouTube pide iniciar sesión para este video (privado o con "
+                               "restricción de edad). Descárgalo y súbelo como archivo.") from e
+        raise RuntimeError("No se pudo descargar el enlace: " + msg[-300:]) from e
     for f in os.listdir(folder):
         if f.startswith("fuente."):
             return os.path.join(folder, f), title
@@ -1467,8 +1522,8 @@ def run_analyze(job):
         job["status"] = "running"
         src = job.get("source")
         if job.get("url"):
-            stage("Descargando", 0, 10)
-            src, title = download_url(job["url"], folder, log)
+            pdl = stage("Descargando", 0, 10)
+            src, title = download_url(job["url"], folder, log, pdl, cancelled)
             job["title"] = project["title"] = title
         info = probe(src)
         project.update(source_path=src, duration=info["duration"])

@@ -2,7 +2,8 @@ faster-whisper>=1.2
 opencv-python>=4.10,<5
 numpy
 flask>=3
-yt-dlp
+yt-dlp[default]
+deno
 pystray
 pillow
 pyinstaller>=6.10

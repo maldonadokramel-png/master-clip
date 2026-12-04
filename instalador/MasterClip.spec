@@ -22,6 +22,10 @@ datas += collect_data_files("cv2", includes=["data/*.xml"])
 binaries = [(os.path.join(FF, "ffmpeg" + EXE_EXT), "ffmpeg"),
             (os.path.join(FF, "ffprobe" + EXE_EXT), "ffmpeg")]
 binaries += collect_dynamic_libs("ctranslate2")
+# motor JavaScript que YouTube exige a yt-dlp
+import deno as _deno
+binaries.append((_deno.find_deno_bin(), "deno"))
+datas += collect_data_files("yt_dlp_ejs")
 if IS_WIN:
     import importlib.util
     spec = importlib.util.find_spec("nvidia")
@@ -31,7 +35,7 @@ if IS_WIN:
                 if "nvblas" not in dll:
                     binaries.append((dll, f"nvidia/{sub}/bin"))
 
-hidden = ["engine"]
+hidden = ["engine", "yt_dlp_ejs", "deno"]
 hidden += ["pystray._darwin"] if IS_MAC else ["pystray._win32"]
 
 a = Analysis(
