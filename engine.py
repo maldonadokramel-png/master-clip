@@ -63,6 +63,9 @@ DEFAULTS = {
     "logo_on": True, "logo_pos": "tr", "brand_color": "#C8FF3D",
     "audio_enhance": True, "remove_silence": True, "remove_fillers": True,
     "hashtags": "",
+    "broll": True,                       # B-roll automatico (si hay carpeta o Pexels)
+    "vo_text": "", "vo_voice": "es_MX-claude-high", "vo_speed": 1.0,
+    "vo_hook": False,                    # narrar el titulo gancho al inicio
 }
 
 
@@ -341,8 +344,79 @@ def _load_model(size, device, log):
     return m
 
 
+MLX_MODELS = {"small": "mlx-community/whisper-small-mlx",
+              "medium": "mlx-community/whisper-medium-mlx",
+              "large-v3": "mlx-community/whisper-large-v3-turbo"}
+
+
+def apple_silicon():
+    import platform
+    return IS_MAC and platform.machine() == "arm64"
+
+
+def mlx_available():
+    if not apple_silicon():
+        return False
+    try:
+        import mlx.core  # noqa: F401
+        import mlx_whisper  # noqa: F401
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def transcribe_mlx(audio, size, language, log, progress, cancelled):
+    """Mac M1-M4: Whisper en la GPU de Apple (MLX), mucho mas rapido que la CPU."""
+    import inspect
+    import threading
+    import mlx_whisper
+    duration = len(audio) / 16000
+    repo = MLX_MODELS.get(size, MLX_MODELS["medium"])
+    log(f"Transcribiendo con la GPU de Apple ({repo.split('/')[-1]}; la primera vez se "
+        "descarga el modelo)...")
+    kw = dict(path_or_hf_repo=repo, word_timestamps=True, language=language or None,
+              verbose=None, condition_on_previous_text=False)
+    if "hallucination_silence_threshold" in inspect.signature(mlx_whisper.transcribe).parameters:
+        kw["hallucination_silence_threshold"] = 2.0
+    box, t0 = {}, time.time()
+
+    def work():
+        try:
+            box["r"] = mlx_whisper.transcribe(audio, **kw)
+        except Exception as e:  # noqa: BLE001
+            box["e"] = e
+    th = threading.Thread(target=work, daemon=True)
+    th.start()
+    est = max(20.0, duration / 12)  # estimacion: ~12x tiempo real
+    while th.is_alive():
+        th.join(1.0)
+        progress(min(0.95, (time.time() - t0) / est))
+        if cancelled():
+            raise Cancelled()
+    if "e" in box:
+        raise box["e"]
+    r = box["r"]
+    words = []
+    for seg in r.get("segments", []):
+        for w in seg.get("words") or []:
+            txt = w["word"].strip()
+            if txt:
+                words.append({"w": txt, "s": round(float(w["start"]), 3),
+                              "e": round(float(w["end"]), 3)})
+    log(f"Idioma: {r.get('language')} - transcripción lista en "
+        f"{fmt_time(time.time() - t0)}.")
+    return words, r.get("language")
+
+
 def transcribe(audio, size, language, log, progress, cancelled):
     duration = len(audio) / 16000
+    if mlx_available():
+        try:
+            return transcribe_mlx(audio, size, language, log, progress, cancelled)
+        except Cancelled:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log(f"La GPU de Apple falló ({str(e)[:120]}). Sigo con la CPU...")
     devices = ["cuda", "cpu"] if gpu_available() else ["cpu"]
     cpu_size = {"medium": "small", "large-v3": "medium"}.get(size, size)
     for i, device in enumerate(devices):
@@ -602,6 +676,40 @@ def pick_moments(words, energy, n_clips, min_len, max_len, topic=""):
     return chosen
 
 
+PART_MAX = {"gancho": 25, "energia": 25, "ritmo": 15, "emocion": 20, "final": 15}
+PART_TEXT = {
+    "gancho": ("engancha desde el primer segundo", "el inicio no engancha mucho"),
+    "energia": ("tiene mucha energía en la voz", "la voz va con poca energía"),
+    "ritmo": ("va a buen ritmo, sin pausas", "tiene pausas o va lento"),
+    "emocion": ("tiene emoción y palabras fuertes", "le falta emoción"),
+    "final": ("cierra la idea", "el final queda cortado"),
+}
+
+
+def viral_score(raw, top_raw):
+    """Puntuacion 1-99: mezcla absoluta (que tan bueno es) y relativa (vs. el resto)."""
+    absolute = min(1.0, raw / 78.0)
+    relative = raw / max(top_raw, 1e-6)
+    return int(round(30 + 69 * (0.6 * absolute + 0.4 * relative)))
+
+
+def explain(parts):
+    """Frase corta con lo mejor y lo peor del clip segun la puntuacion."""
+    frac = {k: parts.get(k, 0) / m for k, m in PART_MAX.items()}
+    best = sorted(frac, key=lambda k: -frac[k])
+    good = [PART_TEXT[k][0] for k in best[:2] if frac[k] >= 0.55]
+    weak = [PART_TEXT[k][1] for k in best[::-1][:1] if frac[k] < 0.35]
+    txt = (("Funciona porque " + " y ".join(good)) if good else "Clip correcto")
+    if weak:
+        txt += "; ojo: " + weak[0]
+    return txt + "."
+
+
+def score_label(score):
+    return ("Muy viral" if score >= 90 else "Alto potencial" if score >= 80
+            else "Bueno" if score >= 68 else "Normal")
+
+
 # ============================================================== textos (sin IA)
 def make_title(hook_text, text):
     t = re.sub(r"\s+", " ", hook_text.strip().strip("-— "))
@@ -710,7 +818,8 @@ def ollama_model():
 AI_PROMPT = """Eres el editor jefe de clips virales para TikTok, Reels y Shorts.
 Analiza este fragmento transcrito de un video largo{topic_line}.
 Responde SOLO un objeto JSON con estas claves:
-"score": 0-100, potencial viral como clip independiente (gancho en 3 segundos, interes, emocion, se entiende sin contexto, final redondo).
+"score": 0-100, potencial viral como clip independiente (gancho en 3 segundos, interes, emocion, se entiende sin contexto, final redondo). Se exigente: 90+ solo si de verdad engancha.
+"why": una frase corta en espanol que explique por que puede funcionar (o que le falta).
 "title": titulo llamativo para publicar, maximo 70 caracteres, en el idioma del texto.
 "hook": frase corta para poner encima del video, maximo 45 caracteres, que provoque ver el clip.
 "description": descripcion para la publicacion, 1-2 frases.
@@ -747,9 +856,9 @@ def ai_enrich(cands, model, log, topic="", cancelled=lambda: False):
             c["ai_score"] = max(0, min(100, int(out.get("score", 0))))
         except (TypeError, ValueError):
             pass
-        for k in ("title", "hook", "description"):
+        for k in ("title", "hook", "description", "why"):
             if isinstance(out.get(k), str) and out[k].strip():
-                c[k] = out[k].strip()[:120]
+                c[k] = out[k].strip()[:160]
         if isinstance(out.get("hashtags"), list):
             c["hashtags"] = [("#" + str(h).lstrip("#")).replace(" ", "")
                              for h in out["hashtags"]][:7]
@@ -1280,6 +1389,20 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
     if cancelled():
         raise Cancelled()
 
+    import extras
+    vo_text = (s.get("vo_text") or "").strip()
+    if not vo_text and s.get("vo_hook"):
+        vo_text = (clip.get("hook") or "").strip().rstrip(".…").strip()
+    vo_info = None
+    if vo_text:
+        try:
+            cut, d = extras.add_voiceover(cut, vo_text, s, work, name, log, cancelled)
+            vo_info = {"text": vo_text, "secs": round(d, 1)}
+        except Cancelled:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log(f"  No se pudo crear la voz en off: {str(e)[:150]}")
+
     new_words = [{"w": w["w"], "s": remap(w["s"], ivs), "e": remap(w["e"], ivs)}
                  for w in ws if not (s["remove_fillers"] and bare(w["w"]) in FILLERS)]
     total_dur = remap(ce + 1, ivs)
@@ -1321,6 +1444,14 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
     bx0, by0, bx1, by1 = box
     mode, cam, fps, W, H = speaker_track(cut, box, (OW, OH), s["layout"],
                                          float(s.get("crop_x", 0.5)))
+    broll_plan, broll = [], []
+    try:
+        broll_plan = extras.plan_broll(clip, new_words, total_dur, s, OW, OH, log, cancelled)
+        broll = [extras.BrollSource(p, a, b, OW, OH, fps) for p, a, b, _ in broll_plan]
+    except Cancelled:
+        raise
+    except Exception as e:  # noqa: BLE001
+        log(f"  B-roll omitido: {str(e)[:150]}")
     out = os.path.join(folder, f"{name}.mp4")
     vf = []
     # el filtro ass no acepta rutas con ':' de unidad -> copiar fuentes junto al .ass
@@ -1350,6 +1481,8 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
             t = i / fps
             cx = cam[min(i, len(cam) - 1)] if cam is not None else W / 2
             img = compose_frame(frame[by0:by1, bx0:bx1], mode, cx, W, H, OW, OH)
+            if broll:
+                img = extras.apply_broll(img, broll, t)
             for rgba, lx, ly, a, b in layers:
                 if a <= t < b:
                     fade = min(1.0, (t - a) / 0.12) if b < 1e8 else 1.0
@@ -1370,6 +1503,8 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
         pass
     finally:
         cap.release()
+        for b_ in broll:
+            b_.close()
         try:
             ff.stdin.close()
         except OSError:
@@ -1387,7 +1522,10 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
             cv2.imwrite(thumb, cv2.resize(fr, (360, int(360 * OH / OW))))
     return {"file": f"{name}.mp4", "thumb": f"{name}.jpg", "layout": mode,
             "aspect": s["aspect"], "final_duration": round(total_dur, 1),
-            "version": int(time.time())}
+            "version": int(time.time()),
+            "broll": [{"word": k, "t": round(a, 1), "file": os.path.basename(p)}
+                      for p, a, _, k in broll_plan],
+            "voiceover": vo_info}
 
 
 # ============================================================== Premiere
@@ -1571,7 +1709,8 @@ def run_analyze(job):
         top_raw = max(c["raw"] for c in cands) if cands else 1
         brand = load_brand()
         for c in cands:
-            c["score"] = int(round(55 + 44 * (c["raw"] / top_raw)))
+            c["score"] = viral_score(c["raw"], top_raw)
+            c["why"] = explain(c["parts"])
             c["title"] = make_title(c["hook_text"], c["text"])
             c["hook"] = make_hook(c["title"])
             c["description"] = c["title"]
@@ -1607,7 +1746,9 @@ def run_analyze(job):
                     "score": max(1, min(99, c["score"])),
                     "start": round(c["start"], 2), "end": round(c["end"], 2),
                     "reasons": c["reasons"], "parts": c["parts"], "text": c["text"],
+                    "why": c.get("why", ""), "ai": "ai_score" in c,
                     "overrides": {}}
+            clip["label"] = score_label(clip["score"])
             lo, hi = 60 + 40 * k / len(cands), 60 + 40 * (k + 1) / len(cands)
             pr = stage(f"Creando clip {k + 1} de {len(cands)}", lo, hi)
             info2 = render_clip(src, clip, words, folder, settings_for(project, clip),

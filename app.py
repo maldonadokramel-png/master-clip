@@ -1,6 +1,8 @@
 """Master Clip - servidor local con icono en la bandeja del sistema (Windows y Mac)."""
+import itertools
 import json
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -12,6 +14,7 @@ import webbrowser
 from urllib.parse import unquote
 
 import engine
+import extras
 
 os.makedirs(engine.DATA_DIR, exist_ok=True)
 if sys.stdout is None or sys.stderr is None:  # exe sin consola
@@ -28,7 +31,9 @@ STATIC = os.path.join(engine.APP_DIR, "static")
 app = Flask(__name__, static_folder=STATIC, static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = None
 JOBS = {}
-QUEUE_LOCK = threading.Lock()  # un trabajo pesado a la vez
+# cola: un trabajo pesado a la vez; los cambios del editor pasan antes que los videos nuevos
+WORK_QUEUE = queue.PriorityQueue()
+_SEQ = itertools.count()
 os.makedirs(engine.PROJECTS, exist_ok=True)
 
 
@@ -69,17 +74,28 @@ def start_job(job, fn):
     job.setdefault("status", "queued")
     job.setdefault("stage", "En cola")
     job.setdefault("progress", 0)
+    job["seq"] = next(_SEQ)
     JOBS[job["id"]] = job
-
-    def worker():
-        with QUEUE_LOCK:
-            if job.get("cancel"):
-                job["status"] = "cancelled"
-                return
-            fn(job)
-
-    threading.Thread(target=worker, daemon=True).start()
+    WORK_QUEUE.put((0 if job.get("kind") == "render" else 1, job["seq"], job["id"], fn))
     return job["id"]
+
+
+def queue_worker():
+    while True:
+        _, _, jid, fn = WORK_QUEUE.get()
+        job = JOBS.get(jid)
+        if job is None:
+            continue
+        if job.get("cancel"):
+            job.update(status="cancelled", stage="Cancelado")
+            continue
+        try:
+            fn(job)
+        except Exception as e:  # noqa: BLE001
+            job.update(status="error", stage="Error", error=str(e))
+
+
+threading.Thread(target=queue_worker, daemon=True).start()
 
 
 # ------------------------------------------------------------------ paginas
@@ -96,9 +112,20 @@ def ping():
 @app.get("/api/status")
 def status():
     return jsonify(gpu=engine.gpu_available(), ai=engine.ollama_model(),
-                   folder=engine.PROJECTS,
+                   mlx=engine.mlx_available(), apple=engine.apple_silicon(),
+                   mac=engine.IS_MAC, version=extras.VERSION,
+                   folder=engine.PROJECTS, voices=extras.VOICES,
                    styles={k: v["name"] for k, v in engine.STYLES.items()},
                    aspects=list(engine.ASPECTS), defaults=engine.DEFAULTS)
+
+
+@app.get("/api/queue")
+def queue_list():
+    out = [{"id": j["id"], "title": j.get("title"), "status": j["status"],
+            "stage": j.get("stage"), "progress": j.get("progress", 0)}
+           for j in sorted(JOBS.values(), key=lambda j: j.get("seq", 0))
+           if j.get("kind") == "analyze" and j["status"] in ("queued", "running")]
+    return jsonify(out)
 
 
 # ------------------------------------------------------------------ crear clips
@@ -190,6 +217,9 @@ def project(pid):
     if pid in JOBS:
         p["status"] = JOBS[pid]["status"]
     for c in p.get("clips", []):
+        c.setdefault("label", engine.score_label(c.get("score", 0)))
+        if not c.get("why") and c.get("parts"):
+            c["why"] = engine.explain(c["parts"])
         c["settings"] = engine.settings_for(p, c)
         c["edited_text"] = bool(c.get("word_edits"))
         c.pop("word_edits", None)
@@ -321,12 +351,57 @@ def media(pid, fname):
                                conditional=True, max_age=0)
 
 
+@app.post("/api/projects/<pid>/kit")
+def social_kit(pid):
+    p = engine.load_project(pid)
+    z = extras.build_kit(p, engine.project_dir(pid))
+    return send_file(z, as_attachment=True, download_name=os.path.basename(z))
+
+
+@app.get("/api/projects/<pid>/clips/<name>/social")
+def social_texts(pid, name):
+    p = engine.load_project(pid)
+    clip = next((c for c in p["clips"] if c["name"] == name), None)
+    if clip is None:
+        abort(404)
+    return jsonify(extras.platform_texts(clip))
+
+
+@app.post("/api/open-upload/<target>")
+def open_upload(target):
+    """Abre la pagina de subida de la red elegida en el navegador normal."""
+    url = extras.UPLOAD_URLS.get(target)
+    if not url:
+        abort(404)
+    open_browser(url)
+    return jsonify(ok=True)
+
+
+@app.post("/api/projects/<pid>/clips/<name>/reveal")
+def reveal_clip(pid, name):
+    path = os.path.join(engine.project_dir(pid), os.path.basename(name) + ".mp4")
+    if engine.IS_WIN and os.path.exists(path):
+        subprocess.Popen(["explorer", "/select,", path])
+    elif engine.IS_MAC and os.path.exists(path):
+        subprocess.Popen(["open", "-R", path])
+    else:
+        engine.open_path(engine.project_dir(pid))
+    return jsonify(ok=True)
+
+
 # ------------------------------------------------------------------ marca
+BRAND_EXTRA = ("broll_dir", "pexels_key")
+DEFAULT_BROLL = extras.DEFAULT_BROLL
+
+
 @app.get("/api/brand")
 def get_brand():
     b = dict(engine.DEFAULTS)
     b.update(engine.load_brand())
     b["has_logo"] = bool(engine.logo_path())
+    b.setdefault("broll_dir", DEFAULT_BROLL)
+    b.setdefault("pexels_key", "")
+    b["broll_files"] = len(extras.local_broll_index(b["broll_dir"]))
     return jsonify(b)
 
 
@@ -335,9 +410,129 @@ def set_brand():
     data = request.get_json(force=True)
     b = engine.load_brand()
     for k, v in data.items():
-        if k in engine.DEFAULTS:
+        if k in engine.DEFAULTS or k in BRAND_EXTRA:
             b[k] = v
+    if "broll_dir" in data:
+        p = resolve_dir(str(data["broll_dir"]))
+        if data["broll_dir"] and not p:
+            return jsonify(error="No encuentro esa carpeta"), 400
+        b["broll_dir"] = p or DEFAULT_BROLL
+    if data.get("_manual"):
+        b.pop("template", None)  # la marca ya no coincide con la plantilla elegida
     engine.save_brand(b)
+    return jsonify(ok=True)
+
+
+def resolve_dir(text):
+    p = os.path.expanduser(text.strip().strip('"').strip("'"))
+    return os.path.abspath(p) if p and os.path.isdir(p) else None
+
+
+@app.post("/api/broll/open")
+def open_broll():
+    folder = engine.load_brand().get("broll_dir") or DEFAULT_BROLL
+    os.makedirs(folder, exist_ok=True)
+    readme = os.path.join(folder, "LEEME.txt")
+    if not os.path.exists(readme):
+        with open(readme, "w", encoding="utf-8") as f:
+            f.write("Pon aquí fotos y videos para el B-roll automático.\n"
+                    "Nómbralos con el tema: presupuesto.jpg, policia-patrulla.mp4, "
+                    "lluvia.mp4...\nCuando una de esas palabras salga en un clip, Master Clip "
+                    "mostrará ese archivo unos segundos.\nPuedes usar subcarpetas: "
+                    "deportes/gol.mp4 también cuenta.\n")
+    engine.open_path(folder)
+    return jsonify(ok=True)
+
+
+# ------------------------------------------------------------------ plantillas
+@app.get("/api/templates")
+def templates():
+    return jsonify(items=extras.list_templates(), active=engine.load_brand().get("template"))
+
+
+@app.post("/api/templates")
+def save_template():
+    name = (request.get_json(force=True).get("name") or "").strip()
+    if not name:
+        return jsonify(error="Ponle un nombre"), 400
+    extras.save_template(name)
+    b = engine.load_brand()
+    b["template"] = name[:40]
+    engine.save_brand(b)
+    return jsonify(ok=True)
+
+
+@app.post("/api/templates/<tid>/apply")
+def apply_template(tid):
+    try:
+        extras.apply_template(tid)
+    except OSError:
+        abort(404)
+    return jsonify(ok=True)
+
+
+@app.delete("/api/templates/<tid>")
+def delete_template(tid):
+    extras.delete_template(tid)
+    return jsonify(ok=True)
+
+
+# ------------------------------------------------------------------ voz en off
+@app.post("/api/voice-preview")
+def voice_preview():
+    data = request.get_json(force=True)
+    text = (data.get("text") or "").strip()[:400] or "Hola, así suena esta voz."
+    out = os.path.join(engine.DATA_DIR, "_voz_prueba.wav")
+    try:
+        extras.synthesize(text, data.get("voice") or "", out, float(data.get("speed") or 1))
+    except Exception as e:  # noqa: BLE001
+        return jsonify(error="No se pudo generar la voz: " + str(e)[:150]), 500
+    return send_file(out, mimetype="audio/wav", max_age=0)
+
+
+# ------------------------------------------------------------------ IA local
+@app.get("/api/ai")
+def ai_status():
+    return jsonify(extras.ai_status())
+
+
+@app.post("/api/ai/install")
+def ai_install():
+    if extras.ollama_exe():
+        extras.start_ollama()
+        extras.pull_model()
+    else:
+        extras.install_ollama()
+    return jsonify(ok=True)
+
+
+@app.post("/api/ai/pull")
+def ai_pull():
+    extras.pull_model((request.get_json(silent=True) or {}).get("model"))
+    return jsonify(ok=True)
+
+
+# ------------------------------------------------------------------ actualizaciones
+@app.get("/api/update")
+def update_check():
+    return jsonify(extras.check_update(request.args.get("force") == "1")
+                   | {k: extras.UPDATE[k] for k in ("status", "progress", "msg")})
+
+
+@app.post("/api/update/download")
+def update_download():
+    extras.download_update()
+    return jsonify(ok=True)
+
+
+@app.post("/api/update/install")
+def update_install():
+    if extras.UPDATE["status"] != "ready":
+        return jsonify(error="La actualización aún no está descargada"), 409
+    if any(j["status"] in ("running", "queued") for j in JOBS.values()):
+        return jsonify(error="Espera a que terminen los videos en proceso"), 409
+    if extras.install_update():
+        threading.Timer(1.5, quit_all).start()
     return jsonify(ok=True)
 
 
@@ -527,11 +722,19 @@ def run_window_mac():
 
 
 def main():
+    if os.environ.get("MC_SELFTEST"):
+        res = extras.selftest()
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        with open(os.path.join(engine.DATA_DIR, "selftest.json"), "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1)
+        os._exit(1 if res["fallos"] else 0)
     if already_running():
         if not open_window():
             open_browser()
         return
-    print(f"\n  MASTER CLIP listo en {URL}\n")
+    print(f"\n  MASTER CLIP {extras.VERSION} listo en {URL}\n")
+    threading.Thread(target=extras.start_ollama, daemon=True).start()
+    threading.Thread(target=extras.check_update, daemon=True).start()
     server = threading.Thread(
         target=lambda: app.run(host="127.0.0.1", port=PORT, threaded=True,
                                use_reloader=False),

@@ -35,9 +35,30 @@ if IS_WIN:
                 if "nvblas" not in dll:
                     binaries.append((dll, f"nvidia/{sub}/bin"))
 
-hidden = ["engine", "yt_dlp_ejs", "deno"]
+hidden = ["engine", "extras", "yt_dlp_ejs", "deno"]
 hidden += (["pystray._darwin", "webview", "webview.platforms.cocoa"] if IS_MAC
            else ["pystray._win32"])
+
+# voz en off (Piper): datos de pronunciacion (espeak-ng) + motor ONNX
+from PyInstaller.utils.hooks import collect_all, collect_submodules
+datas += collect_data_files("piper_tts")
+binaries += collect_dynamic_libs("onnxruntime")
+hidden += collect_submodules("piper_tts", filter=lambda n: ".train" not in n
+                             and "http_server" not in n)
+
+# Mac M1-M4: Whisper en la GPU de Apple (MLX). Si algo falla, la app usa la CPU.
+import platform
+if IS_MAC and platform.machine() == "arm64":
+    try:
+        for pkg in ("mlx", "mlx_whisper"):
+            d, b, h = collect_all(pkg)
+            datas += d
+            binaries += b
+            hidden += [x for x in h if "torch" not in x]
+        hidden += ["tiktoken", "tiktoken_ext", "tiktoken_ext.openai_public", "numba",
+                   "scipy.signal", "more_itertools"]
+    except Exception as e:  # noqa: BLE001
+        print("AVISO: MLX no se empaqueta:", e)
 
 a = Analysis(
     [os.path.join(ROOT, "app.py")],
@@ -45,7 +66,8 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hidden,
-    excludes=["nvidia", "tkinter", "matplotlib", "IPython", "pytest"],
+    excludes=["nvidia", "tkinter", "matplotlib", "IPython", "pytest", "torch",
+              "mlx_whisper.torch_whisper", "mlx_whisper.convert", "piper_tts.train"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
@@ -66,7 +88,7 @@ if IS_MAC:
         name="Master Clip.app",
         icon=icon,
         bundle_identifier="app.masterclip",
-        version="2.0.0",
+        version="2.1.0",
         info_plist={
             "CFBundleDisplayName": "Master Clip",
             "LSUIElement": True,          # vive en la barra de menus, sin icono en el Dock

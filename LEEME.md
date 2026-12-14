@@ -1,25 +1,30 @@
-# Master Clip 2.0
+# Master Clip 2.1
 
-Convierte un video largo en clips virales listos para Reels, TikTok, Shorts y YouTube. Es gratis y funciona en tu ordenador (Windows y Mac).
+Convierte un video largo en clips virales listos para Reels, TikTok, Shorts y YouTube. Es gratis y funciona en tu ordenador: Windows, Mac con chip M1–M4 y Mac con Intel.
 
 ## Cómo usarlo
 1. Abre **Master Clip**:
    - En Windows aparece un ícono "M" verde junto al reloj.
    - En Mac aparece en la barra de menús, arriba.
-2. Pon el video de una de estas formas:
-   - Pega un enlace.
+2. Pon uno o varios videos de una de estas formas:
+   - Pega uno o varios enlaces.
    - Pega la ruta de un archivo.
-   - Arrástralo a la página.
+   - Arrástralos a la página.
 3. Si quieres, escribe un tema en **Buscar momentos sobre** (por ejemplo: "presupuesto", "el alcalde").
-4. Pulsa **Crear clips**.
+4. Pulsa **Crear clips**. Si pusiste varios videos, se procesan uno tras otro.
 5. Cada clip tiene cuatro botones:
-   - **✏️ Editar**
+   - **✏️ Editar** (recorte, subtítulos, encuadre, estilo, voz y B-roll)
+   - **📣 Publicar** (textos para cada red y botón para abrirla)
    - **⬇ Descargar**
    - **🎬 Premiere**
-   - **📋 Copiar** (título, descripción y hashtags)
+6. **📦 Kit para redes** descarga todos los clips con sus textos en un .zip.
 
 ## Funciones
-- **Elige los mejores momentos** y les da una puntuación de 0 a 99 con el motivo. También puede buscar por tema.
+- **Elige los mejores momentos** y les da una **puntuación de viralidad** de 0 a 99. Muestra barras de gancho, energía, ritmo, emoción y final, y una frase que explica la puntuación. También puede buscar por tema.
+- **B-roll automático**: cuando en el clip se nombra un tema, muestra unos segundos una foto o un video de tu carpeta de B-roll que tenga ese nombre (por ejemplo `presupuesto.jpg`). Con una clave gratuita de Pexels también busca videos en internet.
+- **Voz en off con IA** (Piper, gratis y sin internet después de descargar la voz): narra el título gancho o el texto que escribas al inicio del clip, y baja el audio original mientras habla.
+- **Plantillas de marca**: guarda varias marcas (logo, colores, estilo) y cambia de una a otra con un clic.
+- **Actualizaciones**: avisa cuando hay una versión nueva y la instala.
 - **Reencuadre inteligente**:
   - sigue a la persona que está hablando;
   - si cambia de persona, hace un corte seco;
@@ -44,11 +49,9 @@ En el botón **🎨 Mi marca** subes tu logo y eliges:
 - los hashtags fijos.
 
 ## IA local opcional (gratis)
-Instala **Ollama** (ollama.com) y después ejecuta:
-
-```
-ollama pull qwen2.5:7b
-```
+Pulsa el botón **IA** (arriba a la derecha) y luego **Activar IA**. Master Clip instala **Ollama** y descarga el modelo adecuado para tu ordenador:
+- **qwen2.5:7b**: para PC con tarjeta NVIDIA o Mac M1–M4.
+- **qwen2.5:3b**: para los demás ordenadores; es más ligero.
 
 Master Clip la detecta sola. Con ella elige mejor los momentos y escribe mejores títulos, ganchos, hashtags y emojis. Sin Ollama, funciona con reglas.
 

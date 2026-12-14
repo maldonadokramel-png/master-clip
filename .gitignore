@@ -12,3 +12,11 @@ marca.json
 logo.*
 *.log
 ventana/
+voces/
+plantillas/
+broll/
+broll_cache/
+_voz_prueba.wav
+_selftest.wav
+selftest.json
+.venv*/

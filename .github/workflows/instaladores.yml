@@ -37,6 +37,13 @@ jobs:
         run: |
           python make_icon.py
           python -m PyInstaller MasterClip.spec --noconfirm
+      - name: Autodiagnostico del programa empaquetado
+        shell: pwsh
+        run: |
+          $env:MC_SELFTEST = "1"
+          $p = Start-Process -FilePath "instalador\dist\MasterClip\MasterClip.exe" -Wait -PassThru
+          Get-Content "$env:USERPROFILE\Videos\Master Clip\selftest.json"
+          exit $p.ExitCode
       - name: Instalador (Inno Setup)
         working-directory: instalador
         shell: pwsh
@@ -53,6 +60,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: instalador/salida/MasterClipSetup.exe
+          body_path: NOVEDADES.md
 
   mac:
     strategy:
@@ -72,6 +80,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Whisper en la GPU de Apple (solo Mac M1-M4, compatible desde macOS 14)
+        if: matrix.arch == 'arm64'
+        run: |
+          MLXV=$(python -c "import importlib.metadata as m; print(m.version('mlx'))")
+          pip download "mlx==$MLXV" "mlx-metal==$MLXV" --no-deps --only-binary=:all: --platform macosx_14_0_arm64 -d mlxwh
+          pip install --force-reinstall --no-deps mlxwh/*.whl
+          pip install --no-deps mlx-whisper
+          python -c "import mlx_whisper, mlx.core as mx; print('MLX', mx.__version__)"
       - name: FFmpeg estatico (con libass)
         run: |
           mkdir -p ff
@@ -85,6 +101,11 @@ jobs:
         run: |
           python make_icon.py
           python -m PyInstaller MasterClip.spec --noconfirm
+      - name: Autodiagnostico del programa empaquetado
+        run: |
+          MC_SELFTEST=1 "instalador/dist/Master Clip.app/Contents/MacOS/MasterClip"; code=$?
+          cat "$HOME/Movies/Master Clip/selftest.json"
+          exit $code
       - name: Crear .dmg
         working-directory: instalador
         run: |
@@ -102,3 +123,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: instalador/salida/*.dmg
+          body_path: NOVEDADES.md

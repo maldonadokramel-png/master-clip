@@ -77,7 +77,7 @@ input[type=range]{accent-color:var(--accent)}
 .vid{position:relative;background:#000;cursor:pointer}
 .vid img,.vid video{width:100%;height:100%;object-fit:cover;display:block}
 .vid video{position:absolute;inset:0}
-.score{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);border-radius:12px;padding:6px 10px;text-align:center;line-height:1}
+.score{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);border-radius:12px;padding:6px 10px;text-align:center;line-height:1}
 .score b{display:block;font-size:24px;font-weight:800}
 .score small{font-size:9px;letter-spacing:.12em;color:var(--muted)}
 .dur{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.72);font-size:12px;padding:4px 8px;border-radius:8px}
@@ -137,6 +137,34 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
 .sheet-f{display:flex;justify-content:flex-end;gap:10px;padding:14px 18px;border-top:1px solid var(--line);align-items:center}
 .sheet-f .note{margin-right:auto;color:var(--muted);font-size:13px}
 .logo-prev{width:90px;height:90px;border-radius:12px;background:var(--panel2) center/contain no-repeat;border:1px dashed var(--line)}
+.chip.btnchip{cursor:pointer}
+.chip.btnchip:hover{border-color:#4a5163}
+.banner{display:none;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(90deg,#1d2a0b,#14161B);border:1px solid #3d5a12;border-radius:14px;padding:12px 16px;margin-bottom:6px}
+.banner.on{display:flex}
+.banner .t{flex:1;min-width:200px}
+.banner .track{flex-basis:100%;margin:4px 0 0}
+.score small.lb{display:block;margin-top:3px;font-size:9px;letter-spacing:.04em;text-transform:uppercase;color:#cfd3da}
+.why{font-size:12px;color:#cfd3da;line-height:1.4}
+.parts{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.parts i{display:block;height:5px;border-radius:9px;background:var(--panel2);overflow:hidden}
+.parts i b{display:block;height:100%;background:var(--accent)}
+.badges{display:flex;gap:5px;flex-wrap:wrap}
+.badge{font-size:10px;padding:3px 7px;border-radius:99px;border:1px solid #3a3f4a;color:#cfd3da}
+.queue{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.qi{display:flex;gap:10px;align-items:center;font-size:13px;background:var(--panel2);border-radius:10px;padding:8px 12px}
+.qi .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi .x{background:none;border:0;color:var(--muted);cursor:pointer}
+.tpl{display:flex;gap:8px;align-items:center;background:var(--panel2);border-radius:10px;padding:8px 10px}
+.tpl .dot{width:14px;height:14px;border-radius:50%}
+.tpl .n{flex:1}
+.tpl.on{outline:2px solid var(--accent)}
+.social{display:flex;flex-direction:column;gap:10px}
+.social .net{background:var(--panel2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.social .net textarea{background:var(--bg)}
+.social .row{align-items:center}
+.ai-steps{display:flex;flex-direction:column;gap:10px;font-size:14px;color:#cfd3da}
+.ai-steps b{color:var(--text)}
+.small-note{font-size:12px;color:var(--muted)}
 @media (max-width:760px){.ed{grid-template-columns:1fr}.bar{border-radius:20px;flex-wrap:wrap}.bar input{flex-basis:100%}.bar .btn{flex:1}}
 </style>
 </head>
@@ -149,27 +177,35 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
     </div>
     <div class="chips">
       <span class="chip" id="chipGpu">Transcripción: <b>…</b></span>
-      <span class="chip" id="chipAi">IA: <b>…</b></span>
+      <span class="chip btnchip" id="chipAi" title="Activar o revisar la IA local">IA: <b>…</b></span>
+      <span class="chip btnchip" id="chipVer" title="Buscar actualizaciones">v<b id="verTxt">…</b></span>
       <button class="btn ghost small" id="brandBtn">🎨 Mi marca</button>
     </div>
   </header>
+  <div class="banner" id="updBanner">
+    <div class="t">🚀 <b>Nueva versión <span id="updVer"></span> disponible.</b> <span class="sub" id="updSub">Tus proyectos y tu marca se conservan.</span></div>
+    <button class="btn primary small" id="updGo">Descargar e instalar</button>
+    <button class="btn ghost small" id="updLater">Más tarde</button>
+    <div class="track" id="updTrack" hidden><div class="fill" id="updFill"></div></div>
+  </div>
 
   <section class="hero">
     <h1>Un video largo.<br><em>Clips virales</em> en minutos.</h1>
     <p>Encuentra los mejores momentos, sigue a quien habla, pone subtítulos animados, título gancho, emojis y tu marca. Gratis y en tu ordenador.</p>
     <div class="bar" id="bar">
-      <input id="url" placeholder="Pega un enlace, la ruta de un video, o arrástralo aquí" autocomplete="off">
+      <input id="url" placeholder="Pega uno o varios enlaces, la ruta de un video, o arrástralos aquí" autocomplete="off">
       <div class="filepill" id="filepill"><span id="fname"></span><button id="clearFile" title="Quitar">✕</button></div>
-      <button class="btn ghost" id="pick">Subir archivo</button>
+      <button class="btn ghost" id="pick">Subir archivos</button>
       <button class="btn primary" id="go">Crear clips</button>
-      <input type="file" id="file" accept="video/*" hidden>
+      <input type="file" id="file" accept="video/*" multiple hidden>
     </div>
     <div class="topic"><span>🔎 Buscar momentos sobre</span><input id="topic" placeholder="(opcional) ej: presupuesto, el alcalde, la reforma…"></div>
-    <div class="hint">Funciona mejor con podcasts, entrevistas, programas de radio y TV, streams.</div>
+    <div class="hint">Puedes poner varios videos a la vez: se procesan uno tras otro y te avisa cuando estén. Funciona mejor con podcasts, entrevistas, radio, TV y streams.</div>
 
     <details class="settings">
       <summary>Ajustes de los clips</summary>
       <div class="grid">
+        <div class="field"><label class="l">Plantilla de marca</label><select id="tplSel"><option value="">(marca actual)</option></select></div>
         <div class="field"><label class="l">Número de clips: <span id="nOut">8</span></label><input type="range" id="n" min="3" max="20" value="8"></div>
         <div class="field"><label class="l">Duración</label>
           <select id="len"><option value="15,35">Corto (15–35 s)</option><option value="25,75" selected>Medio (25–75 s)</option><option value="60,120">Largo (60–120 s)</option></select></div>
@@ -196,6 +232,10 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
           <label class="toggle"><input type="checkbox" id="audio_enhance" checked> Mejorar audio</label></div>
         <div class="field"><label class="l">IA</label>
           <label class="toggle"><input type="checkbox" id="use_ai" checked> Usar IA local si está instalada</label></div>
+        <div class="field"><label class="l">B-roll y voz</label>
+          <label class="toggle"><input type="checkbox" id="broll" checked> B-roll automático</label>
+          <label class="toggle"><input type="checkbox" id="vo_hook"> Narrar el título con voz IA</label>
+          <select id="vo_voice" style="margin-top:6px"></select></div>
       </div>
     </details>
   </section>
@@ -205,11 +245,13 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
       <div style="display:flex;gap:10px;align-items:center"><b id="pct">0%</b><button class="btn ghost small" id="cancel">Cancelar</button></div></div>
     <div class="track"><div class="fill" id="fill"></div></div>
     <div class="log" id="log"></div>
+    <div class="queue" id="queue"></div>
   </section>
 
   <section id="results" hidden>
     <div class="sec-title"><div><h2 id="resTitle">Tus clips</h2><div class="sub" id="resSub"></div></div>
-      <button class="btn ghost small" id="openFolder">📂 Abrir carpeta</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary small" id="kitBtn">📦 Kit para redes</button>
+      <button class="btn ghost small" id="openFolder">📂 Abrir carpeta</button></div></div>
     <div class="clips" id="clips"></div>
   </section>
 
@@ -232,7 +274,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
           <div class="tabs" id="edTabs">
             <span class="tab on" data-p="trim">✂️ Recorte</span><span class="tab" data-p="text">💬 Subtítulos</span>
             <span class="tab" data-p="frame">🎯 Encuadre</span><span class="tab" data-p="look">🎨 Estilo</span>
-            <span class="tab" data-p="post">📣 Publicación</span></div>
+            <span class="tab" data-p="voice">🎙️ Voz y B-roll</span><span class="tab" data-p="post">📣 Publicar</span></div>
 
           <div class="pane on" data-p="trim">
             <div class="row">
@@ -287,14 +329,33 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
               <label class="toggle"><input type="checkbox" data-o="remove_silence"> Quitar silencios</label>
               <label class="toggle"><input type="checkbox" data-o="remove_fillers"> Quitar muletillas</label>
               <label class="toggle"><input type="checkbox" data-o="audio_enhance"> Mejorar audio</label>
+              <label class="toggle"><input type="checkbox" data-o="vo_hook"> Narrar el título (voz IA)</label>
             </div>
+          </div>
+
+          <div class="pane" data-p="voice">
+            <div class="field"><label class="l">Voz en off al inicio del clip (vacío = sin voz). El audio original baja mientras habla.</label>
+              <textarea id="edVo" rows="3" maxlength="400" placeholder="Ej: Esto es lo que nadie te contó sobre el presupuesto…"></textarea></div>
+            <div class="row">
+              <div class="field"><label class="l">Voz</label><select id="edVoice"></select></div>
+              <div class="field"><label class="l">Velocidad: <span id="edSpeedOut">1.0</span>x</label><input type="range" id="edSpeed" min="0.8" max="1.3" step="0.05" value="1"></div>
+            </div>
+            <div class="row"><button class="btn ghost small" id="edVoHook">Usar el título gancho</button>
+              <button class="btn ghost small" id="edVoPlay">▶ Escuchar</button><audio id="edVoAudio" hidden></audio>
+              <span class="small-note" id="edVoNote">La primera vez se descarga la voz (~60 MB).</span></div>
+            <hr style="border:0;border-top:1px solid var(--line);width:100%">
+            <label class="toggle"><input type="checkbox" data-o="broll"> B-roll automático (fotos o videos cuando se nombra un tema)</label>
+            <div class="small-note" id="edBrollInfo"></div>
           </div>
 
           <div class="pane" data-p="post">
             <div class="field"><label class="l">Título para publicar</label><input type="text" id="edPTitle"></div>
             <div class="field"><label class="l">Descripción</label><textarea id="edDesc" rows="3"></textarea></div>
             <div class="field"><label class="l">Hashtags</label><input type="text" id="edTags"></div>
-            <div><button class="btn ghost small" id="edCopy">📋 Copiar todo</button></div>
+            <div class="row"><button class="btn ghost small" id="edCopy">📋 Copiar todo</button>
+              <button class="btn ghost small" id="edReveal">📂 Mostrar el video</button></div>
+            <div class="small-note">Copia el texto de la red, pulsa "Abrir" y arrastra el video a la página de subida.</div>
+            <div class="social" id="edSocial"></div>
           </div>
         </div>
       </div>
@@ -327,8 +388,33 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
         <div class="field"><label class="l">Formato por defecto</label><select id="bAspect"><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="16:9">16:9</option></select></div>
       </div>
       <div class="field"><label class="l">Hashtags fijos (se añaden a cada clip)</label><input type="text" id="bTags" placeholder="#PanoramaFM #Noticias"></div>
+      <div class="field"><label class="l">B-roll: carpeta con tus fotos y videos (nómbralos con el tema: presupuesto.jpg, lluvia.mp4…)</label>
+        <div class="row"><div class="field"><input type="text" id="bBroll"></div><button class="btn ghost small" id="bBrollOpen">📂 Abrir carpeta</button></div>
+        <div class="small-note" id="bBrollInfo"></div></div>
+      <div class="field"><label class="l">B-roll de internet (opcional, gratis): clave de Pexels</label>
+        <input type="text" id="bPexels" placeholder="Pega aquí tu clave gratuita de pexels.com/api">
+        <div class="small-note">Sin clave se usa solo tu carpeta. La clave es gratis: crea una cuenta en pexels.com y pide la clave en pexels.com/api.</div></div>
+      <hr style="border:0;border-top:1px solid var(--line);width:100%">
+      <div class="field"><label class="l">Plantillas guardadas (logo, colores y estilo)</label>
+        <div class="projects" id="tplList"></div>
+        <div class="row" style="margin-top:8px"><div class="field"><input type="text" id="tplName" placeholder="Nombre, ej: Panorama FM"></div>
+          <button class="btn ghost small" id="tplSave">💾 Guardar marca actual como plantilla</button></div></div>
     </div>
-    <div class="sheet-f"><button class="btn primary" id="bSave">Guardar marca</button></div>
+    <div class="sheet-f"><span class="note" id="bNote"></span><button class="btn primary" id="bSave">Guardar marca</button></div>
+  </div>
+</div>
+
+<!-- IA local -->
+<div class="modal" id="aiModal">
+  <div class="sheet narrow">
+    <div class="sheet-h"><h3>🧠 IA local (gratis, en tu ordenador)</h3><button class="close" data-close>✕</button></div>
+    <div class="sheet-b ai-steps">
+      <div>La IA lee cada momento, le da una <b>puntuación de viralidad</b> más precisa, explica por qué y escribe mejores títulos, ganchos y hashtags. Usa <b>Ollama</b>, que es gratis y no envía nada a internet.</div>
+      <div id="aiState"></div>
+      <div class="track" id="aiTrack" hidden><div class="fill" id="aiFill"></div></div>
+      <div class="small-note" id="aiNote"></div>
+    </div>
+    <div class="sheet-f"><button class="btn primary" id="aiGo">Activar IA</button></div>
   </div>
 </div>
 
@@ -349,26 +435,33 @@ let color="#FFE500",kwColor="#3DFF8A";
 
 // ---------------- entrada
 $("#n").oninput=e=>$("#nOut").textContent=e.target.value;
-function setFile(f){file=f;$("#filepill").style.display=f?"flex":"none";$("#url").style.display=f?"none":"";$("#fname").textContent=f?f.name:""}
+let files=[];
+function setFile(list){files=list?[...list].filter(f=>f.type.startsWith("video")||/\.(mp4|mov|mkv|m4v|webm|avi|mp3|wav|m4a)$/i.test(f.name)):[];
+  file=files[0]||null;$("#filepill").style.display=file?"flex":"none";$("#url").style.display=file?"none":"";
+  $("#fname").textContent=files.length>1?`${files.length} videos: ${files.map(f=>f.name).join(", ")}`:file?file.name:""}
 $("#pick").onclick=()=>$("#file").click();
-$("#file").onchange=e=>e.target.files[0]&&setFile(e.target.files[0]);
+$("#file").onchange=e=>e.target.files.length&&setFile(e.target.files);
 $("#clearFile").onclick=()=>{setFile(null);$("#file").value=""};
 ["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("#bar").classList.add("drag")}));
 ["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("#bar").classList.remove("drag")}));
-document.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f&&f.type.startsWith("video"))setFile(f)});
+document.addEventListener("drop",e=>{if(e.dataTransfer.files.length)setFile(e.dataTransfer.files)});
 $("#url").addEventListener("keydown",e=>{if(e.key==="Enter")$("#go").click()});
-const CHECKS=["captions","upper","emojis","title_on","logo_on","progress","remove_silence","remove_fillers","audio_enhance","use_ai"];
+const CHECKS=["captions","upper","emojis","title_on","logo_on","progress","remove_silence","remove_fillers","audio_enhance","use_ai","broll","vo_hook"];
 function opts(){const [a,b]=$("#len").value.split(",");const o={clips:+$("#n").value,min_len:+a,max_len:+b,language:$("#lang").value,
-  whisper:$("#whisper").value,aspect:$("#aspect").value,style:$("#style").value,color,kw_color:kwColor,topic:$("#topic").value.trim()};
+  whisper:$("#whisper").value,aspect:$("#aspect").value,style:$("#style").value,color,kw_color:kwColor,topic:$("#topic").value.trim(),
+  vo_voice:$("#vo_voice").value};
   CHECKS.forEach(k=>o[k]=$("#"+k).checked);return o}
-function uploadFile(f){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST","/api/upload");
+function uploadFile(f,label){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST","/api/upload");
   x.setRequestHeader("X-Filename",encodeURIComponent(f.name));
-  x.upload.onprogress=e=>{if(e.lengthComputable)showProgress({stage:"Subiendo video",progress:e.loaded/e.total*100,log:[]})};
+  x.upload.onprogress=e=>{if(e.lengthComputable)showProgress({stage:"Subiendo "+label,progress:e.loaded/e.total*100,log:[]})};
   x.onload=()=>x.status==200?res(JSON.parse(x.responseText)):rej(x.responseText);x.onerror=rej;x.send(f)})}
-$("#go").onclick=async()=>{const url=$("#url").value.trim();if(!file&&!url){$("#url").focus();return}
-  $("#go").disabled=true;$("#results").hidden=true;
-  try{let body;if(file){const up=await uploadFile(file);body={project:up.project,title:up.title,opts:opts()}}else body={url,opts:opts()};
-    const j=await post("/api/jobs",body);current=j.id;poll()}
+function splitLinks(t){const n=(t.match(/https?:\/\//g)||[]).length;return n>1?t.split(/\s+(?=https?:\/\/)/).map(s=>s.trim()).filter(Boolean):[t]}
+$("#go").onclick=async()=>{const url=$("#url").value.trim();if(!files.length&&!url){$("#url").focus();return}
+  $("#go").disabled=true;$("#results").hidden=true;const o=opts();const ids=[];
+  try{if(files.length){for(const [i,f] of files.entries()){const up=await uploadFile(f,files.length>1?`video ${i+1} de ${files.length}`:"video");
+        ids.push((await post("/api/jobs",{project:up.project,title:up.title,opts:o})).id)}}
+    else for(const u of splitLinks(url))ids.push((await post("/api/jobs",{url:u,opts:o})).id);
+    current=ids[0];setFile(null);$("#file").value="";$("#url").value="";$("#go").disabled=false;poll();loadProjects()}
   catch(e){showProgress({stage:"Error",progress:0,log:[],error:"No se pudo empezar. Revisa el enlace o la ruta."});$("#go").disabled=false}};
 $("#cancel").onclick=()=>current&&post(`/api/jobs/${encodeURIComponent(current)}/cancel`);
 $("#openFolder").onclick=()=>current&&post(`/api/open/${current}`);
@@ -378,10 +471,19 @@ function showProgress(j){$("#progress-panel").hidden=false;$("#stage").textConte
   $("#pct").textContent=p+"%";$("#fill").style.width=p+"%";
   $("#log").innerHTML=(j.log||[]).map(esc).join("\n")+(j.error?`\n<span class="err">${esc(j.error)}</span>`:"");
   $("#log").scrollTop=1e9;$("#cancel").style.display=(j.status==="running"||j.status==="queued")?"":"none"}
-async function poll(){clearTimeout(timer);let j;try{j=await api(`/api/jobs/${current}`)}catch{return}
-  showProgress(j);if(j.clips&&j.clips.length)renderClips({id:current,title:j.title,duration:j.duration,clips:j.clips});
-  if(j.status==="running"||j.status==="queued")timer=setTimeout(poll,1000);
-  else{$("#go").disabled=false;setFile(null);$("#url").value="";loadProjects();if(j.status==="done")openProject(current,false)}}
+async function poll(){clearTimeout(timer);let j,q=[];try{j=await api(`/api/jobs/${encodeURIComponent(current)}`);q=await api("/api/queue")}catch{return}
+  if(j.status==="queued"&&q.some(x=>x.status==="running")){current=q.find(x=>x.status==="running").id;return poll()}
+  showProgress(j);renderQueue(q);if(j.clips&&j.clips.length)renderClips({id:current,title:j.title,duration:j.duration,clips:j.clips});
+  if(j.status==="running"||j.status==="queued"){timer=setTimeout(poll,1000);return}
+  loadProjects();if(j.status==="done")openProject(current,false);
+  const next=q.find(x=>x.status==="running")||q[0];
+  if(next){notify(`Listo: ${j.title||"video"}`);current=next.id;timer=setTimeout(poll,1500)}
+  else if(j.status==="done")notify("Todos los clips están listos")}
+function renderQueue(q){const others=q.filter(x=>x.id!==current);
+  $("#queue").innerHTML=others.length?`<div class="small-note">En cola (${others.length}):</div>`+others.map(x=>`<div class="qi"><span class="n">${x.status==="running"?"▶":"⏳"} ${esc(x.title||x.id)}</span><span class="sub">${x.status==="running"?Math.round(x.progress)+"%":"esperando"}</span><button class="x" data-qc="${esc(x.id)}" title="Quitar de la cola">✕</button></div>`).join(""):"";
+  $$("[data-qc]").forEach(b=>b.onclick=()=>post(`/api/jobs/${encodeURIComponent(b.dataset.qc)}/cancel`).then(()=>b.closest(".qi").remove()))}
+function notify(msg){document.title=msg+" · Master Clip";setTimeout(()=>document.title="Master Clip",8000);
+  try{if(Notification.permission==="granted")new Notification("Master Clip",{body:msg});else if(Notification.permission!=="denied")Notification.requestPermission()}catch{}}
 
 // ---------------- resultados
 function postText(c){return `${c.title}\n\n${c.description||""}\n\n${(c.hashtags||[]).join(" ")}`.trim()}
@@ -392,22 +494,32 @@ function renderClips(p){PROJECT=p;$("#results").hidden=false;$("#resTitle").text
     <div class="vid" style="aspect-ratio:${ar}" data-src="/media/${p.id}/${c.file}?v=${c.version||0}">
       <img src="/media/${p.id}/${c.thumb}?v=${c.version||0}" alt="" loading="lazy">
       <div class="play"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></i></div>
-      <div class="score"><b style="color:${scoreColor(c.score)}">${c.score}</b><small>PUNTOS</small></div>
+      <div class="score"><b style="color:${scoreColor(c.score)}">${c.score}</b><small>VIRALIDAD</small>${c.label?`<small class="lb">${esc(c.label)}</small>`:""}</div>
       <div class="dur">${fmt(c.final_duration)}</div></div>
     <div class="body"><h4>${esc(c.title)}</h4>
+      ${c.why?`<div class="why">${c.ai?"🧠 ":""}${esc(c.why)}</div>`:""}
+      ${partsHtml(c.parts)}
       <div class="meta">Del original ${esc(c.range)} · ${c.layout==="crop"?"sigue a quien habla":c.layout==="fit"?"completo con fondo":"escalado"}</div>
-      <div class="tags">${(c.reasons||[]).map(r=>`<span class="tag">${esc(r)}</span>`).join("")}</div>
+      <div class="badges">${(c.broll||[]).length?`<span class="badge">🎞️ B-roll: ${esc(c.broll.map(b=>b.word).join(", "))}</span>`:""}${c.voiceover?`<span class="badge">🎙️ Voz en off</span>`:""}</div>
       <div class="hash">${esc((c.hashtags||[]).join(" "))}</div>
       <div class="actions">
         <button class="btn primary" data-edit="${c.name}">✏️ Editar</button>
+        <button class="btn ghost" data-pub="${c.name}">📣 Publicar</button>
         <a class="btn ghost" href="/media/${p.id}/${c.file}?dl=1">⬇ Descargar</a>
-        <a class="btn ghost" href="/api/projects/${p.id}/clips/${c.name}/premiere">🎬 Premiere</a>
-        <button class="btn ghost" data-copy="${c.name}">📋 Copiar</button></div></div></div>`}).join("");
+        <a class="btn ghost" href="/api/projects/${p.id}/clips/${c.name}/premiere">🎬 Premiere</a></div></div></div>`}).join("");
+  $$("[data-pub]").forEach(b=>b.onclick=()=>openEditor(b.dataset.pub,"post"));
   $$("#clips .vid").forEach(v=>v.onclick=()=>{if(v.querySelector("video"))return;const vid=document.createElement("video");
     vid.src=v.dataset.src;vid.controls=true;vid.autoplay=true;vid.playsInline=true;v.appendChild(vid);v.querySelector(".play").remove()});
-  $$("[data-copy]").forEach(b=>b.onclick=()=>{const c=p.clips.find(x=>x.name===b.dataset.copy);navigator.clipboard.writeText(postText(c));
-    b.textContent="¡Copiado!";setTimeout(()=>b.textContent="📋 Copiar",1500)});
   $$("[data-edit]").forEach(b=>b.onclick=()=>openEditor(b.dataset.edit))}
+const PARTS={gancho:["Gancho",25],energia:["Energía",25],ritmo:["Ritmo",15],emocion:["Emoción",20],final:["Final",15]};
+function partsHtml(p){if(!p)return"";return `<div class="parts">${Object.entries(PARTS).map(([k,[n,m]])=>
+  `<span>${n}</span><i><b style="width:${Math.min(100,Math.round(100*(p[k]||0)/m))}%"></b></i>`).join("")}</div>`}
+$("#kitBtn").onclick=async()=>{if(!current)return;const b=$("#kitBtn");b.disabled=true;b.textContent="Preparando…";
+  try{const r=await fetch(`/api/projects/${encodeURIComponent(current)}/kit`,{method:"POST"});if(!r.ok)throw r;
+    const name=decodeURIComponent((r.headers.get("content-disposition")||"").match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i)?.[1]||"kit.zip");
+    const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);b.textContent="✅ Kit descargado"}
+  catch{b.textContent="No se pudo crear"}setTimeout(()=>{b.textContent="📦 Kit para redes";b.disabled=false},2500)};
 
 async function openProject(pid,scroll=true){const p=await api(`/api/projects/${pid}`);current=pid;renderClips(p);
   if(scroll)window.scrollTo({top:$("#results").offsetTop-20,behavior:"smooth"})}
@@ -429,7 +541,25 @@ $$("[data-close]").forEach(b=>b.onclick=()=>{b.closest(".modal").classList.remov
 $$("#edTabs .tab").forEach(t=>t.onclick=()=>{$$("#edTabs .tab").forEach(x=>x.classList.toggle("on",x===t));
   $$(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p===t.dataset.p));if(t.dataset.p==="frame")drawWin()});
 let WORDS=[];
-async function openEditor(name){const p=await api(`/api/projects/${PROJECT.id}`);PROJECT=p;CLIP=p.clips.find(c=>c.name===name);
+function showTab(name){$$("#edTabs .tab").forEach(x=>x.classList.toggle("on",x.dataset.p===name));
+  $$(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p===name))}
+const NETS={tiktok:"TikTok",instagram:"Instagram Reels",youtube:"YouTube Shorts",facebook:"Facebook Reels"};
+async function loadSocial(){const t=await api(`/api/projects/${PROJECT.id}/clips/${CLIP.name}/social`);
+  $("#edSocial").innerHTML=Object.entries(NETS).map(([k,n])=>`<div class="net"><b>${n}</b><textarea rows="4" id="soc_${k}">${esc(t[k])}</textarea>
+    <div class="row"><button class="btn ghost small" data-sc="${k}">📋 Copiar</button><button class="btn primary small" data-so="${k}">Abrir ${n.split(" ")[0]} ↗</button></div></div>`).join("");
+  $$("[data-sc]").forEach(b=>b.onclick=()=>{navigator.clipboard.writeText($("#soc_"+b.dataset.sc).value);b.textContent="¡Copiado!";setTimeout(()=>b.textContent="📋 Copiar",1500)});
+  $$("[data-so]").forEach(b=>b.onclick=()=>{navigator.clipboard.writeText($("#soc_"+b.dataset.so).value);post(`/api/open-upload/${b.dataset.so}`);
+    $("#edNote").textContent="Texto copiado. Pega con Ctrl+V (⌘V en Mac) y arrastra el video."})}
+$("#edReveal").onclick=()=>post(`/api/projects/${PROJECT.id}/clips/${CLIP.name}/reveal`);
+$("#edSpeed").oninput=e=>$("#edSpeedOut").textContent=(+e.target.value).toFixed(2);
+$("#edVoHook").onclick=()=>$("#edVo").value=$("#edHook").value;
+$("#edVoPlay").onclick=async()=>{const b=$("#edVoPlay");b.disabled=true;b.textContent="Generando…";
+  try{const r=await fetch("/api/voice-preview",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text:$("#edVo").value||$("#edHook").value,voice:$("#edVoice").value,speed:+$("#edSpeed").value})});
+    if(!r.ok)throw await r.json();const a=$("#edVoAudio");a.src=URL.createObjectURL(await r.blob());a.play();$("#edVoNote").textContent=""}
+  catch(e){$("#edVoNote").textContent=e.error||"No se pudo generar la voz (¿sin internet la primera vez?)"}
+  b.disabled=false;b.textContent="▶ Escuchar"};
+async function openEditor(name,tab="trim"){const p=await api(`/api/projects/${PROJECT.id}`);PROJECT=p;CLIP=p.clips.find(c=>c.name===name);showTab(tab);
   const s=CLIP.settings;EDIT={start:CLIP.start,end:CLIP.end,ov:{...s}};
   $("#edTitle").textContent=`Editar · ${CLIP.title}`;
   $("#edVideo").src=`/media/${p.id}/${CLIP.file}?v=${CLIP.version||0}`;
@@ -440,6 +570,11 @@ async function openEditor(name){const p=await api(`/api/projects/${PROJECT.id}`)
   $("#edAspect").value=s.aspect;$("#edStyle").value=s.style;$("#edTitleSecs").value=String(s.title_secs||0);
   $$("#edLayout input").forEach(i=>i.checked=i.value===s.layout);$("#edX").value=s.crop_x??0.5;
   $$("[data-o]").forEach(i=>i.checked=!!s[i.dataset.o]);
+  $("#edVo").value=s.vo_text||"";$("#edVoice").value=s.vo_voice||$("#edVoice").options[0]?.value;
+  $("#edSpeed").value=s.vo_speed||1;$("#edSpeedOut").textContent=(+(s.vo_speed||1)).toFixed(2);
+  $("#edBrollInfo").textContent=(CLIP.broll||[]).length?"Usado en este clip: "+CLIP.broll.map(b=>`«${b.word}» (${b.file}) en el segundo ${b.t}`).join(" · ")
+    :"Pon fotos o videos con el nombre del tema en tu carpeta de B-roll (🎨 Mi marca) o añade una clave gratuita de Pexels.";
+  loadSocial();
   swatches($("#edSwColor"),COLORS,s.color,c=>EDIT.ov.color=c);swatches($("#edSwKw"),COLORS,s.kw_color,c=>EDIT.ov.kw_color=c);
   const t=await api(`/api/projects/${p.id}/clips/${name}/text`);$("#edText").value=t.text;EDIT.text0=t.text;
   WORDS=await api(`/api/projects/${p.id}/words?from=${CLIP.start-30}&to=${CLIP.end+30}`);drawWords();
@@ -467,7 +602,8 @@ $("#edResetText").onclick=async()=>{await post(`/api/projects/${PROJECT.id}/clip
   const t=await api(`/api/projects/${PROJECT.id}/clips/${CLIP.name}/text`);$("#edText").value=t.text;EDIT.text0=t.text};
 $("#edCopy").onclick=()=>{navigator.clipboard.writeText(`${$("#edPTitle").value}\n\n${$("#edDesc").value}\n\n${$("#edTags").value}`);$("#edCopy").textContent="¡Copiado!";setTimeout(()=>$("#edCopy").textContent="📋 Copiar todo",1500)};
 $("#edSave").onclick=async()=>{const ov={...EDIT.ov,aspect:$("#edAspect").value,style:$("#edStyle").value,
-    layout:($("#edLayout input:checked")||{}).value||"auto",crop_x:+$("#edX").value,title_secs:+$("#edTitleSecs").value};
+    layout:($("#edLayout input:checked")||{}).value||"auto",crop_x:+$("#edX").value,title_secs:+$("#edTitleSecs").value,
+    vo_text:$("#edVo").value.trim(),vo_voice:$("#edVoice").value,vo_speed:+$("#edSpeed").value};
   $$("[data-o]").forEach(i=>ov[i.dataset.o]=i.checked);
   const body={start:+$("#edStart").value,end:+$("#edEnd").value,hook:$("#edHook").value,title:$("#edPTitle").value,
     description:$("#edDesc").value,hashtags:$("#edTags").value,keywords:$("#edKw").value,overrides:ov};
@@ -479,7 +615,7 @@ $("#edSave").onclick=async()=>{const ov={...EDIT.ov,aspect:$("#edAspect").value,
 async function waitRender(jid){while(true){const j=await api(`/api/jobs/${encodeURIComponent(jid)}`);
   $("#edBusyT").textContent=j.stage;$("#edFill").style.width=(j.progress||0)+"%";
   if(j.status==="done"){const p=await api(`/api/projects/${PROJECT.id}`);renderClips(p);const c=p.clips.find(x=>x.name===CLIP.name);CLIP=c;
-    $("#edVideo").src=`/media/${p.id}/${c.file}?v=${c.version}`;$("#edVideo").play().catch(()=>{});$("#edNote").textContent="✅ Clip actualizado";return}
+    $("#edVideo").src=`/media/${p.id}/${c.file}?v=${c.version}`;$("#edVideo").play().catch(()=>{});$("#edNote").textContent="✅ Clip actualizado";loadSocial();return}
   if(j.status==="error"||j.status==="cancelled"){$("#edNote").textContent="Error: "+(j.error||j.status);return}
   await new Promise(r=>setTimeout(r,800))}}
 
@@ -488,18 +624,67 @@ let bBrand="#C8FF3D";
 $("#brandBtn").onclick=async()=>{BRAND=await api("/api/brand");bBrand=BRAND.brand_color;
   swatches($("#bSwBrand"),BRANDS,bBrand,c=>bBrand=c);$("#bLogoPos").value=BRAND.logo_pos;$("#bStyle").value=BRAND.style;
   $("#bAspect").value=BRAND.aspect;$("#bTags").value=BRAND.hashtags||"";
-  $("#bLogoPrev").style.backgroundImage=BRAND.has_logo?`url(/brand/logo?v=${Date.now()})`:"none";modal("#brandModal")};
+  $("#bBroll").value=BRAND.broll_dir||"";$("#bPexels").value=BRAND.pexels_key||"";$("#bNote").textContent="";
+  $("#bBrollInfo").textContent=`${BRAND.broll_files} fotos/videos en la carpeta`+(BRAND.pexels_key?" · Pexels activado":"");
+  $("#bLogoPrev").style.backgroundImage=BRAND.has_logo?`url(/brand/logo?v=${Date.now()})`:"none";loadTemplates();modal("#brandModal")};
+$("#bBrollOpen").onclick=()=>post("/api/broll/open");
+async function loadTemplates(){const t=await api("/api/templates");
+  $("#tplSel").innerHTML='<option value="">(marca actual)</option>'+t.items.map(x=>`<option value="${esc(x.id)}" ${x.name===t.active?"selected":""}>${esc(x.name)}</option>`).join("");
+  $("#tplList").innerHTML=t.items.length?t.items.map(x=>`<div class="tpl ${x.name===t.active?"on":""}"><span class="dot" style="background:${esc(x.brand_color||"#888")}"></span>
+    <span class="n">${esc(x.name)}${x.has_logo?" · con logo":""}</span><button class="btn ghost small" data-ta="${esc(x.id)}">Usar</button>
+    <button class="btn ghost small" data-td="${esc(x.id)}">🗑</button></div>`).join(""):'<div class="small-note">Aún no hay plantillas. Configura la marca y guárdala con un nombre.</div>';
+  $$("[data-ta]").forEach(b=>b.onclick=async()=>{await post(`/api/templates/${encodeURIComponent(b.dataset.ta)}/apply`);$("#brandBtn").click();applyDefaults(await api("/api/brand"))});
+  $$("[data-td]").forEach(b=>b.onclick=async()=>{if(confirm("¿Borrar esta plantilla?")){await api(`/api/templates/${encodeURIComponent(b.dataset.td)}`,{method:"DELETE"});loadTemplates()}})}
+$("#tplSave").onclick=async()=>{const n=$("#tplName").value.trim();if(!n){$("#tplName").focus();return}
+  await saveBrand();await post("/api/templates",{name:n});$("#tplName").value="";loadTemplates();$("#bNote").textContent="✅ Plantilla guardada"};
+$("#tplSel").onchange=async e=>{if(!e.target.value)return;await post(`/api/templates/${encodeURIComponent(e.target.value)}/apply`);applyDefaults(await api("/api/brand"))};
 $("#bLogoPick").onclick=()=>$("#bLogoFile").click();
 $("#bLogoFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   await fetch("/api/brand/logo",{method:"POST",headers:{"X-Filename":encodeURIComponent(f.name)},body:f});
   $("#bLogoPrev").style.backgroundImage=`url(/brand/logo?v=${Date.now()})`};
 $("#bLogoDel").onclick=async()=>{await api("/api/brand/logo",{method:"DELETE"});$("#bLogoPrev").style.backgroundImage="none"};
-$("#bSave").onclick=async()=>{await post("/api/brand",{brand_color:bBrand,logo_pos:$("#bLogoPos").value,style:$("#bStyle").value,
-  aspect:$("#bAspect").value,hashtags:$("#bTags").value});$("#brandModal").classList.remove("open");applyDefaults(await api("/api/brand"))};
+async function saveBrand(manual){const r=await fetch("/api/brand",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({brand_color:bBrand,logo_pos:$("#bLogoPos").value,style:$("#bStyle").value,aspect:$("#bAspect").value,
+    hashtags:$("#bTags").value,broll_dir:$("#bBroll").value.trim(),pexels_key:$("#bPexels").value.trim(),_manual:!!manual})});
+  if(!r.ok){$("#bNote").textContent=(await r.json()).error||"No se pudo guardar";return false}return true}
+$("#bSave").onclick=async()=>{if(!await saveBrand(true))return;$("#brandModal").classList.remove("open");applyDefaults(await api("/api/brand"));loadTemplates()};
 
 function applyDefaults(b){$("#aspect").value=b.aspect;$("#style").value=b.style;color=b.color;kwColor=b.kw_color;
   swatches($("#swColor"),COLORS,color,c=>color=c);swatches($("#swKw"),COLORS,kwColor,c=>kwColor=c);
+  if(b.vo_voice)$("#vo_voice").value=b.vo_voice;
   CHECKS.forEach(k=>{if(k in b)$("#"+k).checked=!!b[k]})}
+
+// ---------------- IA local
+let aiTimer=null;
+async function aiRefresh(){const s=await api("/api/ai");const st=$("#aiState"),go=$("#aiGo");
+  const busy=["downloading","installing","pulling"].includes(s.status);
+  $("#aiTrack").hidden=!(s.status==="downloading"||s.status==="pulling");$("#aiFill").style.width=(s.progress||0)+"%";
+  if(s.model){st.innerHTML=`✅ <b>IA activa:</b> ${esc(s.model)}. Los próximos videos tendrán puntuación y títulos de IA.`;go.textContent="Listo";go.disabled=false;go.onclick=()=>$("#aiModal").classList.remove("open")}
+  else if(!s.installed){st.innerHTML=`1. Instalar <b>Ollama</b> (gratis, ~1 GB).<br>2. Descargar el modelo <b>${esc(s.recommended)}</b> (${s.recommended.includes("7b")?"4,7":"1,9"} GB).`;go.textContent="Instalar Ollama";go.disabled=busy;go.onclick=()=>post("/api/ai/install").then(aiPoll)}
+  else{st.innerHTML=`Ollama está instalado. Falta descargar el modelo <b>${esc(s.recommended)}</b> (${s.recommended.includes("7b")?"4,7":"1,9"} GB, solo una vez).`;go.textContent="Descargar modelo";go.disabled=busy;go.onclick=()=>post("/api/ai/pull",{}).then(aiPoll)}
+  $("#aiNote").textContent=s.msg||"";
+  $("#chipAi").innerHTML=`IA: <b>${s.model?esc(s.model):"reglas · activar"}</b>`;$("#chipAi").classList.toggle("on",!!s.model);
+  return busy}
+async function aiPoll(){clearTimeout(aiTimer);if(await aiRefresh())aiTimer=setTimeout(aiPoll,1500);else if($("#aiModal").classList.contains("open"))aiTimer=setTimeout(aiPoll,5000)}
+$("#chipAi").onclick=()=>{modal("#aiModal");aiPoll()};
+
+// ---------------- actualizaciones
+let updTimer=null;
+async function updCheck(force){const u=await api("/api/update"+(force?"?force=1":""));
+  if(u.newer&&localStorage.getItem("mc_skip")!==u.latest){$("#updVer").textContent=u.latest;$("#updBanner").classList.add("on")}
+  else if(force)alert(u.error?"No se pudo comprobar (¿sin internet?)":`Tienes la última versión (${u.current}).`);
+  if(u.status==="downloading"||u.status==="ready")updProgress(u)}
+function updProgress(u){$("#updTrack").hidden=false;$("#updFill").style.width=(u.progress||0)+"%";
+  if(u.status==="downloading"){$("#updGo").disabled=true;$("#updGo").textContent=`Descargando… ${u.progress}%`;updTimer=setTimeout(async()=>updProgress(await api("/api/update")),1000)}
+  else if(u.status==="ready"){$("#updGo").disabled=false;$("#updGo").textContent="Instalar ahora";
+    $("#updSub").textContent=STATUS.mac?"Se abrirá el instalador: arrastra Master Clip a Aplicaciones y reemplaza la anterior.":"Master Clip se cerrará y se abrirá el instalador."}
+  else if(u.status==="error"){$("#updGo").disabled=false;$("#updGo").textContent="Reintentar";$("#updSub").textContent="Error: "+u.msg}}
+$("#updGo").onclick=async()=>{const u=await api("/api/update");
+  if(u.status==="ready"){const r=await fetch("/api/update/install",{method:"POST"});if(!r.ok){alert((await r.json()).error);return}
+    $("#updSub").textContent="Abriendo el instalador…"}
+  else{await post("/api/update/download");updProgress({status:"downloading",progress:0})}};
+$("#updLater").onclick=()=>{localStorage.setItem("mc_skip",$("#updVer").textContent);$("#updBanner").classList.remove("on")};
+$("#chipVer").onclick=()=>{localStorage.removeItem("mc_skip");updCheck(true)};
 
 // aviso al cerrar la ventana si hay un video en proceso
 let BUSY=false;
@@ -510,10 +695,16 @@ setInterval(async()=>{try{const l=await api("/api/projects");BUSY=l.some(p=>p.st
 (async()=>{STATUS=await api("/api/status");
   const opts=Object.entries(STATUS.styles).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
   ["#style","#edStyle","#bStyle"].forEach(s=>$(s).innerHTML=opts);
-  $("#chipGpu").innerHTML=`Transcripción: <b>${STATUS.gpu?"GPU":"CPU"}</b>`;$("#chipGpu").classList.toggle("on",STATUS.gpu);
-  $("#chipAi").innerHTML=`IA: <b>${STATUS.ai?esc(STATUS.ai):"reglas (instala Ollama para IA)"}</b>`;$("#chipAi").classList.toggle("on",!!STATUS.ai);
+  const vo=Object.entries(STATUS.voices).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+  ["#vo_voice","#edVoice"].forEach(s=>$(s).innerHTML=vo);
+  const gpu=STATUS.gpu?"GPU NVIDIA":STATUS.mlx?"GPU Apple":"CPU";
+  $("#chipGpu").innerHTML=`Transcripción: <b>${gpu}</b>`;$("#chipGpu").classList.toggle("on",STATUS.gpu||STATUS.mlx);
+  $("#chipAi").innerHTML=`IA: <b>${STATUS.ai?esc(STATUS.ai):"reglas · activar"}</b>`;$("#chipAi").classList.toggle("on",!!STATUS.ai);
+  $("#verTxt").textContent=STATUS.version;
   if(STATUS.folder)$("#folderPath").textContent=STATUS.folder;
-  applyDefaults(await api("/api/brand"));loadProjects()})();
+  applyDefaults(await api("/api/brand"));loadTemplates();loadProjects();
+  const q=await api("/api/queue");if(q.length){current=(q.find(x=>x.status==="running")||q[0]).id;poll()}
+  setTimeout(()=>updCheck(false),3000)})();
 </script>
 </body>
 </html>
