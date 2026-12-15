@@ -13,7 +13,9 @@ permissions:
   contents: write
 
 jobs:
+  # Una etiqueta como v2.1.0-arm64 rehace solo el Mac M1-M4 y lo sube a la version v2.1.0
   windows:
+    if: ${{ !endsWith(github.ref_name, '-arm64') }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,12 +66,12 @@ jobs:
 
   mac:
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - runner: macos-15        # Apple Silicon (M1, M2, M3, M4)
-            arch: arm64
-          - runner: macos-15-intel  # Mac con Intel
-            arch: x86_64
+        # macos-14 = Apple Silicon (M1-M4); macos-15-intel = Mac con Intel
+        include: ${{ fromJSON(endsWith(github.ref_name, '-arm64')
+          && '[{"runner":"macos-14","arch":"arm64"}]'
+          || '[{"runner":"macos-14","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -109,6 +111,7 @@ jobs:
       - name: Crear .dmg
         working-directory: instalador
         run: |
+          echo "REL_TAG=${GITHUB_REF_NAME%-arm64}" >> $GITHUB_ENV
           mkdir -p dmg salida
           cp -R "dist/Master Clip.app" dmg/
           ln -s /Applications dmg/Aplicaciones
@@ -122,5 +125,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ endsWith(github.ref_name, '-arm64') && env.REL_TAG || github.ref_name }}
           files: instalador/salida/*.dmg
           body_path: NOVEDADES.md
