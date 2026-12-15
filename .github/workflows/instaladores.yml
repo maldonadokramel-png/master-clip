@@ -1,4 +1,4 @@
-﻿# Crea los instaladores de Master Clip para Windows (.exe) y Mac (.dmg).
+# Crea los instaladores de Master Clip para Windows (.exe) y Mac (.dmg).
 # Se ejecuta en las maquinas gratuitas de GitHub: Actions > "Instaladores" > Run workflow,
 # o automaticamente al crear una etiqueta v1.2.3. Los archivos quedan en "Artifacts"
 # (y en Releases si fue por etiqueta).
@@ -70,8 +70,8 @@ jobs:
       matrix:
         # macos-26 = Apple Silicon (M1-M4); macos-15-intel = Mac con Intel
         include: ${{ fromJSON(endsWith(github.ref_name, '-arm64')
-          && '[{"runner":"macos-26","arch":"arm64"}]'
-          || '[{"runner":"macos-26","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]') }}
+          && '[{"runner":"macos-latest","arch":"arm64"}]'
+          || '[{"runner":"macos-latest","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
