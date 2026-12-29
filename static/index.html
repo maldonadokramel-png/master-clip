@@ -215,6 +215,42 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
 .msug small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
 .keyhelp{background:var(--panel2);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;color:#cfd3da}
 .keyhelp ol{margin:6px 0 0;padding-left:20px}
+.modes{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.gs{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;font-size:12px}
+.gs>span{display:block;padding:7px 10px}.gs.on,.gs:hover,.gs:focus-visible{border-color:var(--accent);outline:0}
+.gi{position:relative;aspect-ratio:360/153;background:#1a2140}.gi img,.gi video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gi video{opacity:0}.gi video.on{opacity:1}.gs .x{position:absolute;right:4px;bottom:3px;background:none;border:0;cursor:pointer}
+#gList{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools input{flex:1;min-width:160px}
+#map{position:relative;height:26px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:30px}
+#map button{position:absolute;top:3px;bottom:3px;background:var(--accent);opacity:.65;border:0;border-radius:3px;cursor:pointer;padding:0;min-width:4px}
+#map button:hover{opacity:1}#map .st{background:#FFE500;opacity:1}#map small{position:absolute;top:28px;left:0;font-size:11px;color:var(--muted)}#map small.r{left:auto;right:0}
+.card{transition:box-shadow .3s}.card.hl{box-shadow:0 0 0 3px var(--accent)}
+.cbtns{position:absolute;top:8px;right:8px;display:flex;gap:5px;z-index:2}.cbtns button{background:rgba(0,0,0,.65);border:0;border-radius:8px;width:30px;height:30px;cursor:pointer;opacity:.75;font-size:14px;filter:grayscale(1)}
+.cbtns button.on{opacity:1;filter:none;background:rgba(0,0,0,.85)}.cbtns button:hover{opacity:1}
+.ed-left{align-self:start;position:sticky;top:0;min-width:0}
+.tline{position:relative;margin-top:10px;display:flex;flex-direction:column;gap:3px}
+.tl{display:flex;align-items:center;gap:4px}.tl>span{width:22px;font-size:12px;flex:none}.tb{position:relative;flex:1;height:20px;background:var(--panel2);border-radius:5px;overflow:hidden}
+.tb button{position:absolute;top:1px;bottom:1px;border:0;border-radius:4px;font-size:9px;line-height:18px;padding:0 3px;overflow:hidden;white-space:nowrap;text-align:left;color:#0B0C0F;cursor:pointer;touch-action:none}
+.tb .dr{cursor:grab}.tb i{position:absolute;right:0;top:0;bottom:0;width:7px;background:rgba(0,0,0,.35);cursor:ew-resize}
+.tb .cap{background:#5d6577;color:#fff}.tb .zoom{background:#C8FF3D}.tb .cam{background:#7fb4ff;border-left:2px solid #fff}.tb .ins{background:#FF9A3D}.tb .pin{background:#FFE500}.tb .fx{background:#FF6FB5}
+.ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:26px;pointer-events:none}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}.box>b{font-size:14px}
+.plist{display:flex;flex-direction:column;gap:6px}
+.cover{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:16px}
+#cvBox{position:relative;background:#000;border-radius:10px;overflow:hidden;align-self:start;min-height:200px}#cvBox img{width:100%;display:block}
+#cvBox.grid4::after{content:"";position:absolute;left:0;right:0;top:50%;aspect-ratio:3/4;transform:translateY(-50%);border:2px dashed #fff;box-shadow:0 0 0 999px rgba(0,0,0,.5)}
+#cvFrames{display:flex;gap:6px;overflow:auto}#cvFrames img{height:54px;border-radius:6px;cursor:pointer}
+input[type=color]{width:44px;height:34px;padding:2px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+input[type=password],input[type=datetime-local]{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;outline:0;color-scheme:dark}
+input[type=password]{width:100%}
+.ideas{display:flex;flex-direction:column;gap:6px}.ideas button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:left;cursor:pointer;font-size:13px;white-space:pre-line}.ideas button:hover{border-color:var(--accent)}.ideas small{color:var(--muted);font-size:11px}
+.tr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}.tr>div{display:flex;flex-direction:column;gap:12px;min-width:0}
+#tLines{max-height:56vh;overflow:auto;background:var(--panel2);border-radius:12px;padding:8px}#tLines>div[data-tl]{display:flex;gap:10px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:14px;line-height:1.45}#tLines>div:hover{background:#2d3340}#tLines b{color:var(--accent);font-size:12px;min-width:46px;padding-top:2px}
+#tVid{width:100%;max-height:190px;background:#000;border-radius:10px}
+.pub{display:flex;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}.pub.toca{border-color:var(--accent)}.pub img{width:44px;height:78px;object-fit:cover;border-radius:6px;background:#000}.pub .t{flex:1;min-width:0}.pub .x{background:none;border:0;color:var(--muted);cursor:pointer;align-self:start}
+.help h4{margin:0 0 4px}.help p{margin:0 0 14px;font-size:14px;color:#cfd3da;line-height:1.5}
+@media(max-width:820px){.tr,.cover{grid-template-columns:minmax(0,1fr)}.ed-left{position:static}}
 @media (max-width:760px){.trim{grid-template-columns:1fr}}
 @media (max-width:760px){.ed{grid-template-columns:1fr}.bar{border-radius:20px;flex-wrap:wrap}.bar input{flex-basis:100%}.bar .btn{flex:1}}
 </style>
@@ -230,8 +266,10 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
       <span class="chip" id="chipGpu">Transcripción: <b>…</b></span>
       <span class="chip btnchip" id="chipAi" title="Activar o revisar la IA local">IA: <b>…</b></span>
       <span class="chip btnchip" id="chipVer" title="Buscar actualizaciones">v<b id="verTxt">…</b></span>
+      <button class="btn ghost small" id="pubBtn">📅 Publicaciones</button>
       <button class="btn ghost small" id="reactBtn">😂 Reacciones</button>
       <button class="btn ghost small" id="brandBtn">🎨 Mi marca</button>
+      <button class="btn ghost small" id="helpBtn">❓ Ayuda</button>
     </div>
   </header>
   <div class="banner" id="updBanner">
@@ -243,13 +281,16 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
 
   <section class="hero">
     <h1>Un video largo.<br><em>Clips virales</em> en minutos.</h1>
-    <p>Encuentra los mejores momentos, sigue a quien habla, pone subtítulos animados, título gancho, emojis y tu marca. Gratis y en tu ordenador.</p>
+    <p>Encuentra los mejores momentos, sigue a quien habla, pone subtítulos animados, título gancho, emojis y tu marca. También transcribe, hace portadas y programa tus publicaciones. Gratis y en tu ordenador.</p>
+    <div class="modes seg" id="modes"><label><input type="radio" name="mode" value="clips" checked><span>✂️ Sacar clips</span></label>
+      <label><input type="radio" name="mode" value="subtitulos"><span>💬 Solo subtítulos</span></label><label><input type="radio" name="mode" value="transcribir"><span>📝 Solo transcribir</span></label></div>
+    <div class="small-note" id="modeHelp" style="margin-bottom:12px">Busca los mejores momentos y crea clips verticales.</div>
     <div class="bar" id="bar">
       <input id="url" placeholder="Pega uno o varios enlaces, la ruta de un video, o arrástralos aquí" autocomplete="off">
       <div class="filepill" id="filepill"><span id="fname"></span><button id="clearFile" title="Quitar">✕</button></div>
       <button class="btn ghost" id="pick">Subir archivos</button>
       <button class="btn primary" id="go">Crear clips</button>
-      <input type="file" id="file" accept="video/*" multiple hidden>
+      <input type="file" id="file" accept="video/*,audio/*" multiple hidden>
     </div>
     <div class="topic"><span>🔎 Buscar momentos sobre</span><input id="topic" placeholder="(opcional) ej: presupuesto, el alcalde, la reforma…"></div>
     <details class="orders" id="orders"><summary>📋 Pegar indicaciones con los cortes que quiero (opcional)</summary>
@@ -274,18 +315,19 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
       <summary>Ajustes de los clips</summary>
       <div class="grid">
         <div class="field"><label class="l">Plantilla de marca</label><select id="tplSel"><option value="">(marca actual)</option></select></div>
-        <div class="field"><label class="l">Número de clips: <span id="nOut">8</span></label><input type="range" id="n" min="3" max="20" value="8"></div>
+        <div class="field"><label class="l">Número de clips: <span id="nOut">8</span></label><input type="range" id="n" min="0" max="20" value="0"></div>
+        <div class="field"><label class="l">Solo una parte del video</label><div class="row" style="flex-wrap:nowrap;align-items:center"><input type="text" id="pFrom" placeholder="desde 0:00"><input type="text" id="pTo" placeholder="hasta el final"></div></div>
         <div class="field"><label class="l">Duración</label>
-          <select id="len"><option value="15,35">Corto (15–35 s)</option><option value="25,75" selected>Medio (25–75 s)</option><option value="60,120">Largo (60–120 s)</option></select></div>
+          <select id="len"><option value="10,20">Muy corto (10–20 s)</option><option value="15,35">Corto (15–35 s)</option><option value="25,75" selected>Medio (25–75 s)</option><option value="60,120">Largo (1–2 min)</option><option value="120,240">Muy largo (2–4 min)</option><option value="240,600">Episodio (4–10 min)</option></select></div>
         <div class="field"><label class="l">Formato</label>
           <select id="aspect"><option value="9:16">Vertical 9:16 (Reels, TikTok, Shorts)</option><option value="1:1">Cuadrado 1:1</option><option value="4:5">Retrato 4:5 (feed Instagram)</option><option value="16:9">Horizontal 16:9 (YouTube)</option></select></div>
-        <div class="field"><label class="l">Estilo de subtítulos</label><select id="style"></select></div>
+        <div class="field"><label class="l">Estilo de subtítulos</label><select id="style"></select><button class="btn ghost small" data-gal="#style" style="margin-top:6px">👀 Ver todos los estilos</button></div>
         <div class="field"><label class="l">Palabra activa</label><div class="swatches" id="swColor"></div></div>
         <div class="field"><label class="l">Palabras clave</label><div class="swatches" id="swKw"></div></div>
         <div class="field"><label class="l">Idioma</label>
           <select id="lang"><option value="">Detectar solo</option><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option></select></div>
         <div class="field"><label class="l">Transcripción</label>
-          <select id="whisper"><option value="small">Rápida</option><option value="medium" selected>Buena</option><option value="large-v3">Máxima (lenta)</option></select></div>
+          <select id="whisper"><option value="small">Rápida</option><option value="medium" selected>Buena</option><option value="large-v3-turbo">Muy buena (rápida con tarjeta)</option><option value="large-v3">Máxima (lenta)</option></select></div>
         <div class="field"><label class="l">En pantalla</label>
           <label class="toggle"><input type="checkbox" id="captions" checked> Subtítulos animados</label>
           <label class="toggle"><input type="checkbox" id="upper" checked> MAYÚSCULAS</label>
@@ -299,7 +341,15 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
           <label class="toggle"><input type="checkbox" id="remove_fillers" checked> Quitar muletillas (eh, mmm…)</label>
           <label class="toggle"><input type="checkbox" id="audio_enhance" checked> Mejorar audio</label></div>
         <div class="field"><label class="l">IA</label>
-          <label class="toggle"><input type="checkbox" id="use_ai" checked> Usar IA local si está instalada</label></div>
+          <label class="toggle"><input type="checkbox" id="use_ai" checked> Usar la IA si está activa</label>
+          <label class="toggle"><input type="checkbox" id="solo_virales"> Solo los momentos más virales</label></div>
+        <div class="field"><label class="l">Montaje</label>
+          <label class="toggle"><input type="checkbox" id="intro"> Lo mejor primero (gancho al inicio)</label>
+          <label class="toggle"><input type="checkbox" id="zoom_auto"> Zooms automáticos</label>
+          <label class="toggle"><input type="checkbox" id="two"> 2 pantallas (dos personas)</label>
+          <label class="toggle"><input type="checkbox" id="cover_auto"> Crear portada de cada clip</label></div>
+        <div class="field"><label class="l">Color y música</label><select id="look"></select><select id="music" style="margin-top:6px"></select>
+          <button class="btn ghost small" data-add="musica,#music" style="margin-top:6px">➕ Agregar música</button></div>
         <div class="field"><label class="l">B-roll y voz</label>
           <label class="toggle"><input type="checkbox" id="broll" checked> B-roll automático</label>
           <label class="toggle"><input type="checkbox" id="vo_hook"> Narrar el título con voz IA</label>
@@ -316,7 +366,7 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
 
   <section class="panel" id="progress-panel" hidden>
     <div class="prog-top"><h3 id="stage">Preparando…</h3>
-      <div style="display:flex;gap:10px;align-items:center"><b id="pct">0%</b><button class="btn ghost small" id="cancel">Cancelar</button></div></div>
+      <div style="display:flex;gap:10px;align-items:center"><b id="pct">0%</b><button class="btn ghost small" id="cancel">Detener</button></div></div>
     <div class="track"><div class="fill" id="fill"></div></div>
     <div class="log" id="log"></div>
     <div class="queue" id="queue"></div>
@@ -325,8 +375,11 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
   <section id="results" hidden>
     <div class="sec-title"><div><h2 id="resTitle">Tus clips</h2><div class="sub" id="resSub"></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary small" id="ordBtn">📋 Cortes con indicaciones</button>
-      <button class="btn primary small" id="storyBtn">🧵 Resumen con hilo</button><button class="btn ghost small" id="kitBtn">📦 Kit para redes</button>
+      <button class="btn primary small" id="storyBtn">🧵 Resumen con hilo</button><button class="btn ghost small" id="trBtn">📝 Transcripción</button><button class="btn ghost small" id="kitBtn">📦 Kit para redes</button>
       <button class="btn ghost small" id="openFolder">📂 Abrir carpeta</button></div></div>
+    <div class="tools"><input type="text" id="vQ" placeholder="🔎 Buscar en mis clips"><select id="vF"><option value="">Todos</option><option value="star">⭐ Favoritos</option><option value="nopub">Sin publicar</option><option value="pub">Publicados</option></select>
+      <select id="vS"><option value="score">Por puntuación</option><option value="time">En orden del video</option><option value="dur">Más cortos primero</option></select></div>
+    <div id="map" hidden></div>
     <div class="clips" id="clips"></div>
   </section>
 
@@ -343,13 +396,13 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
     <div class="sheet-h"><h3 id="edTitle">Editar clip</h3><button class="close" data-close>✕</button></div>
     <div class="sheet-b">
       <div class="ed">
-        <div class="ed-video"><video id="edVideo" controls playsinline></video>
-          <div class="busy" id="edBusy"><b id="edBusyT">Exportando…</b><div class="track" style="width:80%"><div class="fill" id="edFill"></div></div></div></div>
+        <div class="ed-left"><div class="ed-video"><video id="edVideo" controls playsinline></video>
+          <div class="busy" id="edBusy"><b id="edBusyT">Exportando…</b><div class="track" style="width:80%"><div class="fill" id="edFill"></div></div></div></div><div class="tline" id="edLine"></div><div class="small-note" style="margin-top:6px">Arrastra los bloques para moverlos; tira del borde derecho para alargarlos.</div></div>
         <div>
           <div class="tabs" id="edTabs">
             <span class="tab on" data-p="trim">✂️ Recorte</span><span class="tab" data-p="text">💬 Subtítulos</span>
-            <span class="tab" data-p="frame">🎯 Encuadre</span><span class="tab" data-p="look">🎨 Estilo</span>
-            <span class="tab" data-p="voice">🎙️ Voz y B-roll</span><span class="tab" data-p="react">😂 Reacciones</span><span class="tab" data-p="meme">🤣 Meme</span><span class="tab" data-p="post">📣 Publicar</span></div>
+            <span class="tab" data-p="frame">🎯 Cámaras y zoom</span><span class="tab" data-p="mont">🎬 Montaje</span><span class="tab" data-p="look">🎨 Estilo</span>
+            <span class="tab" data-p="voice">🎙️ Voz y B-roll</span><span class="tab" data-p="react">😂 Reacciones</span><span class="tab" data-p="meme">🤣 Meme</span><span class="tab" data-p="cover">🖼️ Portada</span><span class="tab" data-p="post">📣 Publicar</span></div>
 
           <div class="pane on" data-p="trim">
             <div id="edSegBox" hidden><div class="small-note">Este clip une varias partes del video. Cambia los tiempos, el orden, o quita partes.</div>
@@ -373,6 +426,7 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
             <div class="field"><label class="l">Texto de los subtítulos (corrige palabras; los tiempos se ajustan solos)</label><textarea id="edText" rows="9"></textarea></div>
             <div class="field"><label class="l">Palabras clave resaltadas (separadas por coma)</label><input type="text" id="edKw"></div>
             <div><button class="btn ghost small" id="edResetText">Restaurar texto original</button></div>
+            <div class="box"><b>🌎 Traducir los subtítulos</b><div class="row" style="align-items:center"><select id="edTrLang"></select><button class="btn ghost small" id="edTrGo">Traducir con IA</button></div><div class="small-note" id="edTrNote">La voz no cambia; solo el texto en pantalla.</div></div>
           </div>
 
           <div class="pane" data-p="frame">
@@ -385,11 +439,40 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
               <label><input type="radio" name="layout" value="fit"><span>🖼️ Completo con fondo</span></label></div>
             <div class="frame" id="edFrame"><img id="edFrameImg" alt=""><div class="win" id="edWin"></div></div>
             <div class="field" id="edXWrap"><label class="l">Posición del encuadre fijo</label><input type="range" id="edX" min="0" max="1" step="0.01"></div>
+            <div class="box"><b>🎥 Cámaras: cambiar el encuadre durante el clip</b><div class="plist" id="edCList"></div><div class="small-note" id="edCNote"></div>
+              <div class="row"><select id="edCType"></select><button class="btn ghost small" id="edCAdd">➕ Desde el segundo actual</button></div></div>
+            <div class="box"><b>🔍 Zooms</b><label class="toggle"><input type="checkbox" data-o="zoom_auto"> Automáticos en las palabras fuertes</label><label class="toggle"><input type="checkbox" data-o="zoom_sfx"> Sonido en los golpes de zoom</label>
+              <div class="plist" id="edZList"></div><div class="small-note" id="edZNote"></div>
+              <div class="row"><select id="edZType"></select><button class="btn ghost small" id="edZAdd">➕ En el segundo actual</button></div></div>
+          </div>
+
+          <div class="pane" data-p="mont">
+            <div class="box"><b>🎣 Lo mejor primero</b><label class="toggle"><input type="checkbox" data-o="intro"> Empezar con la frase más fuerte y luego contar desde el principio</label>
+              <div class="small-note" id="edIntroAt"></div><div class="row"><button class="btn ghost small" id="edIntroSet">Usar el segundo actual</button><button class="btn ghost small" id="edIntroAuto">Que elija sola</button></div>
+              <div class="row"><div class="field"><label class="l">Aspecto</label><select id="edIntroFx"></select></div><div class="field"><label class="l">Transición</label><select id="edIntroTr"></select></div><div class="field"><label class="l">Sonido</label><select id="edIntroSfx"></select></div></div>
+              <div class="field"><label class="l">Dura hasta <span id="edIntroSecsOut"></span></label><input type="range" id="edIntroSecs" min="1.5" max="8" step=".5"></div></div>
+            <div class="box"><b>⏸ Memes que pausan el video</b><div class="plist" id="edInsList"></div><div class="small-note" id="edInsNote"></div><div><button class="btn ghost small" id="edInsAdd">➕ Agregar en el segundo actual</button></div></div>
+            <div class="box"><b>🎵 Música de fondo</b><div class="row"><div class="field"><select id="edMusic"></select></div><button class="btn ghost small" data-add="musica,#edMusic">➕ Subir música</button></div>
+              <div class="field"><label class="l">Volumen: <span id="edMusVolOut"></span></label><input type="range" id="edMusVol" min="0" max=".8" step=".02"></div><label class="toggle"><input type="checkbox" data-o="music_duck"> Bajarla cuando alguien habla</label></div>
+            <div class="box"><b>🎨 Color</b><select id="edLook"></select></div>
+            <div class="box"><b>🏁 Cierre</b><label class="toggle"><input type="checkbox" data-o="outro_on"> Terminar con una imagen o video (tu logo, «síguenos»…)</label><div class="row"><div class="field"><select id="edOutro"></select></div><button class="btn ghost small" data-add="cierre,#edOutro">➕ Subir</button></div>
+              <div class="field"><label class="l">Si es imagen, dura <span id="edOutSecsOut"></span></label><input type="range" id="edOutSecs" min="1" max="6" step=".5"></div></div>
+          </div>
+
+          <div class="pane" data-p="cover"><div class="cover"><div><div id="cvBox"><img id="cvImg" alt="Vista de la portada"></div><label class="toggle"><input type="checkbox" id="cvGrid"> Ver cómo se corta en el perfil de Instagram</label><div class="small-note" id="cvNote"></div></div>
+            <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="seg" id="cvDesigns"></div>
+              <div class="field"><label class="l">Texto (Enter = otra línea)</label><textarea id="cvText" rows="2" maxlength="120"></textarea></div>
+              <div class="field"><label class="l">Fondo</label><div id="cvFrames"></div><div class="row" style="margin-top:8px"><button class="btn ghost small" id="cvHere">Usar el fotograma actual</button><button class="btn ghost small" id="cvBg">Usar una foto mía</button></div></div>
+              <div class="row"><div class="field"><label class="l">Letra</label><select id="cvFont"></select></div><div class="field"><label class="l">Líneas</label><select id="cvLines"><option value="0">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+                <div><label class="l small-note">Texto</label><br><input type="color" id="cvCol"></div><div><label class="l small-note">Destacado</label><br><input type="color" id="cvAcc"></div></div>
+              <div class="row"><div class="field"><label class="l">Tamaño</label><input type="range" id="cvSize" min=".5" max="1.8" step=".05"></div><div class="field"><label class="l">Altura</label><input type="range" id="cvY" min=".12" max=".9" step=".01"></div><div class="field"><label class="l">Oscurecer fondo</label><input type="range" id="cvDark" min="0" max="1" step=".05"></div></div>
+              <label class="toggle"><input type="checkbox" data-o="cover_first"> Poner la portada como primer cuadro del video (para TikTok y Shorts)</label>
+              <div class="row"><button class="btn primary small" id="cvSave">💾 Guardar portada</button><span class="small-note" id="cvSaved"></span></div></div></div>
           </div>
 
           <div class="pane" data-p="look">
             <div class="row">
-              <div class="field"><label class="l">Estilo de subtítulos</label><select id="edStyle"></select></div>
+              <div class="field"><label class="l">Estilo de subtítulos</label><select id="edStyle"></select><button class="btn ghost small" data-gal="#edStyle" style="margin-top:6px">👀 Ver todos</button></div>
               <div class="field"><label class="l">Título gancho (en pantalla)</label><input type="text" id="edHook" maxlength="60"></div>
             </div>
             <div class="row">
@@ -397,12 +480,16 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
               <div class="field"><label class="l">Palabras clave</label><div class="swatches" id="edSwKw"></div></div>
               <div class="field"><label class="l">Título visible</label><select id="edTitleSecs"><option value="0">Todo el clip</option><option value="3">3 segundos</option><option value="5">5 segundos</option></select></div>
             </div>
+            <div class="row"><div class="field"><label class="l">Letra</label><select id="edFont"></select></div><div class="field"><label class="l">Tamaño: <span id="edSizeOut"></span></label><input type="range" id="edSize" min=".5" max="1.8" step=".05"></div><div class="field"><label class="l">Altura: <span id="edCapYOut"></span></label><input type="range" id="edCapY" min="0" max=".95" step=".01"></div></div>
+            <div class="row"><div class="field"><label class="l">Forma del título</label><select id="edTitleSt"></select></div><div class="field"><label class="l">Altura del título: <span id="edTitleYOut"></span></label><input type="range" id="edTitleY" min="0" max=".9" step=".01"></div></div>
+            <div class="row" style="align-items:center"><div class="field"><input type="text" id="edStyleName" maxlength="40" placeholder="Nombre para tu estilo"></div><button class="btn ghost small" id="edStyleSave">💾 Guardar como estilo mío</button></div>
             <div class="grid" style="padding:0">
               <label class="toggle"><input type="checkbox" data-o="captions"> Subtítulos</label>
               <label class="toggle"><input type="checkbox" data-o="upper"> MAYÚSCULAS</label>
               <label class="toggle"><input type="checkbox" data-o="emojis"> Emojis</label>
               <label class="toggle"><input type="checkbox" data-o="title_on"> Título gancho</label>
               <label class="toggle"><input type="checkbox" data-o="logo_on"> Logo</label>
+              <label class="toggle"><input type="checkbox" data-o="overlay_on"> Mi marco (PNG)</label>
               <label class="toggle"><input type="checkbox" data-o="progress"> Barra de progreso</label>
               <label class="toggle"><input type="checkbox" data-o="remove_silence"> Quitar silencios</label>
               <label class="toggle"><input type="checkbox" data-o="remove_fillers"> Quitar muletillas</label>
@@ -466,12 +553,16 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
           </div>
 
           <div class="pane" data-p="post">
+            <div class="row" style="align-items:center"><button class="btn primary small" id="edIdeas">✨ Más ideas de títulos</button><span class="small-note" id="edIdNote"></span></div><div class="ideas" id="edIdList"></div>
             <div class="field"><label class="l">Título para publicar</label><input type="text" id="edPTitle"></div>
             <div class="field"><label class="l">Descripción</label><textarea id="edDesc" rows="3"></textarea></div>
             <div class="field"><label class="l">Hashtags</label><input type="text" id="edTags"></div>
             <div class="row"><button class="btn ghost small" id="edCopy">📋 Copiar todo</button>
               <button class="btn ghost small" id="edReveal">📂 Mostrar el video</button></div>
-            <div class="small-note">Copia el texto de la red, pulsa "Abrir" y arrastra el video a la página de subida.</div>
+            <div class="box"><b>📅 Publicar o programar</b><div class="row"><div class="field"><label class="l">Cómo</label><select id="puVia"></select></div><div class="field"><label class="l">Cuándo</label><select id="puMode"><option value="programar">A una hora</option><option value="ahora">Ahora</option><option value="borrador">Solo borrador</option></select></div>
+              <div class="field" id="puWhenW"><label class="l">Día y hora</label><input type="datetime-local" id="puWhen"></div></div><div class="oopts" id="puNets"></div><label class="toggle" id="puTt"><input type="checkbox" id="puInbox"> En TikTok, dejarlo en mi bandeja para terminarlo en el teléfono</label><div class="small-note" id="puCons" hidden>Al publicar confirmas que ya viste el clip y que quieres subirlo. Sale en público, con comentarios, y en YouTube como «no es contenido para niños».</div>
+              <div class="row" style="align-items:center"><button class="btn primary small" id="puGo">Programar</button><button class="btn ghost small" id="puTg">✈️ Enviar a mi Telegram</button><span class="small-note" id="puNote"></span></div></div>
+            <div class="small-note">Para subirlo a mano: copia el texto de la red, pulsa "Abrir" y arrastra el video a la página de subida.</div>
             <div class="social" id="edSocial"></div>
           </div>
         </div>
@@ -504,6 +595,12 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
         <div class="field"><label class="l">Estilo de subtítulos por defecto</label><select id="bStyle"></select></div>
         <div class="field"><label class="l">Formato por defecto</label><select id="bAspect"><option value="9:16">9:16</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="16:9">16:9</option></select></div>
       </div>
+      <div class="row"><div class="field"><label class="l">Tamaño del logo</label><input type="range" id="bLogoScale" min=".4" max="2.5" step=".05"></div><div class="field"><label class="l">Transparencia del logo</label><input type="range" id="bLogoAlpha" min=".15" max="1" step=".05"></div><label class="toggle"><input type="checkbox" id="bLogoShadow"> Sombra</label></div>
+      <div class="row" style="align-items:center"><div class="logo-prev" id="bOvPrev" style="width:56px;height:98px"></div><div class="field"><label class="l">Marco encima de todo el video (PNG transparente de 1080×1920)</label><div class="row"><button class="btn ghost small" id="bOvPick">Subir marco</button><button class="btn ghost small" id="bOvDel">Quitar</button></div></div></div>
+      <div class="row"><div class="field"><label class="l">Forma del título</label><select id="bTitleSt"></select></div><div class="field"><label class="l">Diseño de portada</label><select id="bCover"></select><label class="toggle"><input type="checkbox" id="bCoverAuto"> Crearla en cada clip</label></div></div>
+      <div class="field"><label class="l">Cierre de todos los clips</label><div class="row" style="align-items:center"><div class="field"><select id="bOutro"></select></div><button class="btn ghost small" data-add="cierre,#bOutro">➕ Subir</button><label class="toggle"><input type="checkbox" id="bOutroOn"> Usarlo</label></div></div>
+      <div class="field"><label class="l">Reglas para los títulos de la IA</label><textarea id="bRules" rows="2" maxlength="600" placeholder="Ej: tono serio, sin signos de exclamación, menciona siempre al invitado"></textarea></div>
+      <div class="field"><label class="l">Texto fijo al final de cada publicación</label><textarea id="bFooter" rows="2" maxlength="400" placeholder="Ej: Síguenos en @tuprograma. En vivo de lunes a viernes."></textarea></div>
       <div class="field"><label class="l">Hashtags fijos (se añaden a cada clip)</label><input type="text" id="bTags" placeholder="#PanoramaFM #Noticias"></div>
       <div class="field"><label class="l">B-roll: carpeta con tus fotos y videos (nómbralos con el tema: presupuesto.jpg, lluvia.mp4…)</label>
         <div class="row"><div class="field"><input type="text" id="bBroll"></div><button class="btn ghost small" id="bBrollOpen">📂 Abrir carpeta</button></div>
@@ -619,7 +716,7 @@ Desde que dice "buenas tardes" hasta que dice "gracias"
 Resumir de 40:00 a 50:00 en 60 segundos
 Un clip de 60 segundos donde hablan de la reforma
 Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítulos», «horizontal» o «une todo en un solo clip».</details>
-          <div style="margin-top:10px"><button class="btn primary small" id="cRead">Leer indicaciones</button></div></div>
+          <div style="margin-top:10px"><button class="btn primary small" id="cRead">Leer indicaciones</button> <button class="btn ghost small" id="cChat">🤖 Que ChatGPT o Claude elija (copiar texto)</button></div></div>
         <div id="cStory">
           <div class="field"><label class="l">¿Sobre qué tema?</label><input type="text" id="cTopic" maxlength="80" placeholder="ej: la reforma, el alcalde, presupuesto"></div>
           <div class="row" style="align-items:center;margin-top:8px"><select id="cLen" style="max-width:190px"><option value="45">Unos 45 segundos</option><option value="60">Unos 60 segundos</option><option value="75" selected>Unos 75 segundos</option><option value="90">Unos 90 segundos</option><option value="120">Unos 2 minutos</option></select>
@@ -634,16 +731,50 @@ Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítu
 
 <div class="modal" id="aiModal">
   <div class="sheet narrow">
-    <div class="sheet-h"><h3>🧠 IA local (gratis, en tu ordenador)</h3><button class="close" data-close>✕</button></div>
+    <div class="sheet-h"><h3>🧠 Inteligencia artificial</h3><button class="close" data-close>✕</button></div>
     <div class="sheet-b ai-steps">
-      <div>La IA lee cada momento, le da una <b>puntuación de viralidad</b> más precisa, explica por qué y escribe mejores títulos, ganchos y hashtags. Usa <b>Ollama</b>, que es gratis y no envía nada a internet.</div>
+      <div class="field"><label class="l">Quién hace el trabajo</label><select id="iaProv"></select></div>
+      <div id="iaKeyBox" class="ai-steps" hidden><div>Usa <b>tu propia cuenta</b>: esa empresa te cobra según el uso, y solo recibe el texto, nunca el video. La clave se saca en <b id="iaWhere"></b> y se guarda solo en este ordenador.</div>
+        <div class="row"><div class="field"><input type="password" id="iaKey" autocomplete="off"></div><button class="btn ghost small" id="iaConn">Conectar</button></div>
+        <div class="row"><div class="field"><label class="l">Modelo</label><select id="iaModel"></select></div><button class="btn primary small" id="iaUse">Usar este modelo</button><button class="btn ghost small" id="iaForget">Olvidar clave</button></div><div class="small-note" id="iaNote"></div></div>
+      <div id="iaLocal" class="ai-steps"><div>La IA lee cada momento, le da una <b>puntuación de viralidad</b> más precisa, explica por qué y escribe mejores títulos, ganchos y hashtags. Usa <b>Ollama</b>, que es gratis y no envía nada a internet.</div>
       <div id="aiState"></div>
       <div class="track" id="aiTrack" hidden><div class="fill" id="aiFill"></div></div>
       <div class="small-note" id="aiNote"></div>
+      <div class="row" id="aiPick" style="align-items:center"><select id="aiModelSel" style="flex:1;min-width:0"></select><button class="btn ghost small" id="aiPull">Descargar otro modelo</button></div></div>
     </div>
     <div class="sheet-f"><button class="btn primary" id="aiGo">Activar IA</button></div>
   </div>
 </div>
+
+<div class="modal" id="styleModal"><div class="sheet"><div class="sheet-h"><h3>Estilos de subtítulos</h3><button class="close" data-close>✕</button></div>
+  <div class="sheet-b"><input type="text" id="gQ" placeholder="🔎 Buscar estilo" style="width:100%"><div class="small-note" style="margin-top:8px">Pasa el ratón para verlo en movimiento. La primera vez tardan un poco en aparecer.</div><div id="gList"></div></div></div></div>
+
+<div class="modal" id="trModal"><div class="sheet"><div class="sheet-h"><h3 id="tTitle"></h3><button class="close" data-close>✕</button></div>
+  <div class="sheet-b"><div class="tr"><div><div class="row" style="align-items:center"><div class="field"><input type="text" id="tQ" placeholder="🔎 Buscar una palabra"></div><span class="small-note" id="tCount"></span><button class="btn ghost small" id="tCopy">📋 Copiar todo</button></div>
+      <div id="tLines"></div></div>
+    <div><video id="tVid" controls preload="metadata"></video><button class="btn primary" id="tClips">✂️ Sacar clips de este video</button>
+      <div class="field"><label class="l">Descargar</label><div class="oopts" id="tExp" style="gap:6px;margin:0"></div></div>
+      <div class="field"><label class="l">Capítulos para YouTube (puedes corregirlos)</label><textarea id="tChap" rows="6"></textarea><div class="row" style="margin-top:6px"><button class="btn ghost small" id="tChapCopy">📋 Copiar</button><button class="btn ghost small" id="tChapSave">💾 Guardar cambios</button></div></div>
+      <div class="row"><button class="btn ghost small" id="tGen">✨ Títulos y descripción</button><button class="btn ghost small" id="tChat">🤖 Copiar para ChatGPT o Claude</button></div><div class="small-note" id="tNote"></div><div class="ideas" id="tIdeas"></div></div></div></div></div></div>
+
+<div class="modal" id="pubModal"><div class="sheet narrow"><div class="sheet-h"><h3>📅 Publicaciones</h3><button class="close" data-close>✕</button></div>
+  <div class="sheet-b"><div id="pList"></div><div class="small-note" id="pNote" style="margin:10px 0"></div>
+    <details class="orders" style="margin:10px 0"><summary>🔌 Conectar para publicar solo (Zernio, opcional)</summary><div class="ai-steps"><div>Zernio es un servicio aparte que publica por ti en Instagram, TikTok, YouTube y Facebook. Según su web, 2 redes son gratis y desde la tercera cobra 6 US$ al mes por cada una. Crea tu cuenta y conecta tus redes en <b>zernio.com</b>, luego copia la clave de <b>API keys</b>.</div>
+      <div class="row"><div class="field"><input type="password" id="pZkey" placeholder="sk_…" autocomplete="off"></div><button class="btn primary small" id="pZsave">Guardar</button></div><div class="small-note"><span id="pZst"></span> Guarda en blanco para desconectar.</div></div></details>
+    <details class="orders" style="margin:10px 0"><summary>✈️ Recibir los clips en mi Telegram (opcional, gratis)</summary><div class="ai-steps"><div>1. En Telegram, habla con <b>@BotFather</b>, escribe <b>/newbot</b> y copia el token.<br>2. Escríbele «hola» a tu bot nuevo.<br>3. Habla con <b>@userinfobot</b> para saber tu número de chat.</div>
+      <div class="row"><div class="field"><input type="password" id="pTtok" placeholder="Token del bot" autocomplete="off"></div><div class="field"><input type="text" id="pTchat" placeholder="Número de chat"></div><button class="btn primary small" id="pTsave">Guardar</button></div><div class="small-note" id="pTst"></div></div></details>
+    <div class="small-note">Los avisos y las subidas funcionan mientras Master Clip está abierto. Lo que ya está programado en Zernio sale aunque lo cierres.</div></div></div></div>
+
+<div class="modal" id="helpModal"><div class="sheet narrow"><div class="sheet-h"><h3>❓ Ayuda</h3><button class="close" data-close>✕</button></div><div class="sheet-b help">
+  <div class="keyhelp" id="hwBox" style="margin-bottom:16px">Mirando tu ordenador…</div>
+  <h4>Mi primer clip</h4><p>Pega un enlace o sube un video, pulsa «Crear clips» y espera. Los clips salen abajo; pulsa ✏️ Editar para cambiar cualquier cosa y «Guardar y exportar».</p>
+  <h4>El video es muy largo</h4><p>En «Ajustes de los clips» usa «Solo una parte del video». Si lo detienes o se cierra el programa, en Proyectos pulsa «Continuar»: no repite lo que ya hizo.</p>
+  <h4>Gancho, zoom, música y memes</h4><p>Están en el editor: 🎬 Montaje y 🎯 Cámaras y zoom. Pon el video en el segundo que quieras y pulsa «➕».</p>
+  <h4>2 pantallas</h4><p>Pone a dos personas una encima de otra. Funciona cuando las dos salen en la misma toma. Si no acierta, pulsa «Elegir» y marca a cada una.</p>
+  <h4>La IA no está instalada</h4><p>Todo funciona sin IA. Para mejores títulos y para traducir, pulsa «IA» arriba. Gratis: la local, o copiar el texto a ChatGPT o Claude y pegar su respuesta en 📋 Cortes con indicaciones.</p>
+  <h4>YouTube no baja un video</h4><p>Pulsa el número de versión arriba para actualizar. Los videos privados o con edad restringida no se pueden bajar.</p>
+  <h4>Música y videos de otros</h4><p>Usa música y memes que tengas permiso de publicar. 🟠 avisa de los que pueden tener dueño.</p></div></div></div>
 
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -673,7 +804,7 @@ $("#clearFile").onclick=()=>{setFile(null);$("#file").value=""};
 ["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("#bar").classList.remove("drag")}));
 document.addEventListener("drop",e=>{if(e.dataTransfer.files.length)setFile(e.dataTransfer.files)});
 $("#url").addEventListener("keydown",e=>{if(e.key==="Enter")$("#go").click()});
-const CHECKS=["captions","upper","emojis","title_on","logo_on","progress","remove_silence","remove_fillers","audio_enhance","use_ai","broll","vo_hook","reacts","meme_fx"];
+const CHECKS=["captions","upper","emojis","title_on","logo_on","progress","remove_silence","remove_fillers","audio_enhance","use_ai","broll","vo_hook","reacts","meme_fx","solo_virales","intro","zoom_auto","cover_auto"];
 function opts(){const [a,b]=$("#len").value.split(",");const o={clips:+$("#n").value,min_len:+a,max_len:+b,language:$("#lang").value,
   whisper:$("#whisper").value,aspect:$("#aspect").value,style:$("#style").value,color,kw_color:kwColor,topic:$("#topic").value.trim(),
   vo_voice:$("#vo_voice").value,react_style:$("#react_style").value,meme:$("#meme").value};
@@ -721,11 +852,12 @@ function notify(msg){document.title=msg+" · Master Clip";setTimeout(()=>documen
 // ---------------- resultados
 function postText(c){return `${c.title}\n\n${c.description||""}\n\n${(c.hashtags||[]).join(" ")}`.trim()}
 function renderClips(p){PROJECT=p;$("#results").hidden=false;$("#resTitle").textContent=p.title||"Tus clips";
-  $("#resSub").textContent=`${p.clips.length} clips${p.duration?" · video original de "+fmt(p.duration):""} · ordenados por puntuación`;
-  $("#clips").innerHTML=p.clips.slice().sort((a,b)=>(b.kind?1:0)-(a.kind?1:0)||b.score-a.score).map(c=>{const ar=(c.aspect||"9:16").replace(":","/");return `
+  $("#resSub").textContent=`${p.clips.length} clip${p.clips.length===1?"":"s"}${p.duration?" · video original de "+fmt(p.duration):""}`;
+  $("#clips").innerHTML=viewClips(p).map(c=>{const ar=(c.aspect||"9:16").replace(":","/");return `
    <div class="card" data-name="${c.name}">
     <div class="vid" style="aspect-ratio:${ar}" data-src="/media/${p.id}/${c.file}?v=${c.version||0}">
       <img src="/media/${p.id}/${c.thumb}?v=${c.version||0}" alt="" loading="lazy">
+      <div class="cbtns"><button data-star="${c.name}" class="${c.star?"on":""}" title="Favorito">⭐</button><button data-done="${c.name}" class="${c.published?"on":""}" title="Marcar como publicado">✅</button><button data-cdel="${c.name}" title="Borrar clip">🗑</button></div>
       <div class="play"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></i></div>
       <div class="score">${c.kind?`<b>${c.kind==="story"?"🧵":"📋"}</b><small>${c.kind==="story"?"RESUMEN":"A PEDIDO"}</small>`:`<b style="color:${scoreColor(c.score)}">${c.score}</b><small>VIRALIDAD</small>`}${c.label?`<small class="lb">${esc(c.label)}</small>`:""}</div>
       <div class="dur">${fmt(c.final_duration)}</div></div>
@@ -741,36 +873,38 @@ function renderClips(p){PROJECT=p;$("#results").hidden=false;$("#resTitle").text
         <a class="btn ghost" href="/media/${p.id}/${c.file}?dl=1">⬇ Descargar</a>
         <a class="btn ghost" href="/api/projects/${p.id}/clips/${c.name}/premiere">🎬 Premiere</a></div></div></div>`}).join("");
   $$("[data-pub]").forEach(b=>b.onclick=()=>openEditor(b.dataset.pub,"post"));
-  $$("#clips .vid").forEach(v=>v.onclick=()=>{if(v.querySelector("video"))return;const vid=document.createElement("video");
+  $$("#clips .vid").forEach(v=>v.onclick=e=>{if(e.target.closest(".cbtns")||v.querySelector("video"))return;const vid=document.createElement("video");
     vid.src=v.dataset.src;vid.controls=true;vid.autoplay=true;vid.playsInline=true;v.appendChild(vid);v.querySelector(".play").remove()});
-  $$("[data-edit]").forEach(b=>b.onclick=()=>openEditor(b.dataset.edit))}
+  $$("[data-edit]").forEach(b=>b.onclick=()=>openEditor(b.dataset.edit));afterClips(p)}
 const PARTS={gancho:["Gancho",25],energia:["Energía",25],ritmo:["Ritmo",15],emocion:["Emoción",20],final:["Final",15]};
 function partsHtml(p){if(!p)return"";return `<div class="parts">${Object.entries(PARTS).map(([k,[n,m]])=>
   `<span>${n}</span><i><b style="width:${Math.min(100,Math.round(100*(p[k]||0)/m))}%"></b></i>`).join("")}</div>`}
 $("#kitBtn").onclick=async()=>{if(!current)return;const b=$("#kitBtn");b.disabled=true;b.textContent="Preparando…";
-  try{const r=await fetch(`/api/projects/${encodeURIComponent(current)}/kit`,{method:"POST"});if(!r.ok)throw r;
+  try{const r=await fetch(`/api/projects/${encodeURIComponent(current)}/kit`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({only:PROJECT.clips.filter(c=>c.star).map(c=>c.name)})});if(!r.ok)throw r;
     const name=decodeURIComponent((r.headers.get("content-disposition")||"").match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i)?.[1]||"kit.zip");
     const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),5000);b.textContent="✅ Kit descargado"}
-  catch{b.textContent="No se pudo crear"}setTimeout(()=>{b.textContent="📦 Kit para redes";b.disabled=false},2500)};
+  catch{b.textContent="No se pudo crear"}setTimeout(()=>{b.disabled=false;afterClips(PROJECT)},2500)};
 
-async function openProject(pid,scroll=true){const p=await api(`/api/projects/${pid}`);current=pid;renderClips(p);
+async function openProject(pid,scroll=true){const p=await api(`/api/projects/${pid}`);current=pid;if(p.transcript&&!p.clips.length){PROJECT=p;$("#results").hidden=true;return openTranscript(pid)}renderClips(p);
   if(scroll)window.scrollTo({top:$("#results").offsetTop-20,behavior:"smooth"})}
 
 async function loadProjects(){const list=await api("/api/projects");const box=$("#projects");
   if(!list.length){box.innerHTML='<div class="empty">Aún no hay proyectos. Pon tu primer video arriba.</div>';return}
-  box.innerHTML=list.map(p=>{const c=(p.clips||[])[0];const st=p.status==="done"?"Listo":p.status==="error"?"Error":(p.status==="running"||p.status==="queued")?"En proceso":p.status||"";
+  box.innerHTML=list.map(p=>{const c=(p.clips||[])[0];const st=p.status==="done"?"Listo":p.status==="error"?"Error":p.status==="interrupted"?"Se interrumpió":p.status==="cancelled"?"Detenido":(p.status==="running"||p.status==="queued")?"En proceso":p.status||"";
    return `<div class="proj" data-id="${esc(p.id)}">${c?`<img src="/media/${p.id}/${c.thumb}?v=${c.version||0}" alt="">`:'<img alt="">'}
-     <div class="t"><div><b>${esc(p.title||p.id)}</b></div><div class="meta">${esc(p.created||"")} · ${(p.clips||[]).length} clips · ${st}</div></div>
+     <div class="t"><div><b>${esc(p.title||p.id)}</b></div><div class="meta">${esc(p.created||"")} · ${p.transcript&&!(p.clips||[]).length?"transcripción":(p.clips||[]).length+" clips"} · ${st}${p.left?` · faltan ${p.left}`:""}</div></div>
+     ${["error","interrupted","cancelled"].includes(p.status)&&(p.source_path||p.url)?`<button class="btn primary small" data-res="${esc(p.id)}">▶ Continuar</button>`:""}
      <button class="x" title="Borrar proyecto" data-del="${esc(p.id)}">🗑</button></div>`}).join("");
   $$(".proj").forEach(el=>el.onclick=async e=>{
+    if(e.target.dataset.res){try{current=(await post(`/api/projects/${encodeURIComponent(e.target.dataset.res)}/continuar`)).id;poll();scrollTo({top:0,behavior:"smooth"})}catch(x){alert(await errText(x))}return}
     if(e.target.dataset.del){if(confirm("¿Borrar este proyecto y sus clips?")){await api("/api/projects/"+e.target.dataset.del,{method:"DELETE"});loadProjects()}return}
     const p=list.find(x=>x.id===el.dataset.id);current=p.id;
     if(p.status==="running"||p.status==="queued")poll();else{$("#progress-panel").hidden=true;openProject(p.id)}})}
 
 // ---------------- editor
 const modal=id=>$(id).classList.add("open");
-$$("[data-close]").forEach(b=>b.onclick=()=>{b.closest(".modal").classList.remove("open");$("#edVideo").pause();$("#rTv").pause();$("#cVid").pause()});
+$$("[data-close]").forEach(b=>b.onclick=()=>{b.closest(".modal").classList.remove("open");$("#edVideo").pause();$("#rTv").pause();$("#cVid").pause();$("#tVid").pause()});
 $$("#edTabs .tab").forEach(t=>t.onclick=()=>{$$("#edTabs .tab").forEach(x=>x.classList.toggle("on",x===t));
   $$(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p===t.dataset.p));if(t.dataset.p==="frame")drawWin()});
 let WORDS=[];
@@ -807,7 +941,7 @@ async function openEditor(name,tab="trim"){const p=await api(`/api/projects/${PR
   $("#edSpeed").value=s.vo_speed||1;$("#edSpeedOut").textContent=(+(s.vo_speed||1)).toFixed(2);
   $("#edBrollInfo").textContent=(CLIP.broll||[]).length?"Usado en este clip: "+CLIP.broll.map(b=>`«${b.word}» (${b.file}) en el segundo ${b.t}`).join(" · ")
     :"Pon fotos o videos con el nombre del tema en tu carpeta de B-roll (🎨 Mi marca) o añade una clave gratuita de Pexels.";
-  loadSocial();fillReactPane(s);fillMemePane(s);
+  loadSocial();COVER=null;$("#edSave").disabled=true;$("#edIdList").innerHTML="";$("#edIdNote").textContent="";fillPost();Promise.all([fillReactPane(s),fillMemePane(s)]).then(()=>fillMontage(s));if(tab==="cover")fillCover();
   const multi=!!(CLIP.segments&&CLIP.segments.length);$("#edSegBox").hidden=!multi;$("#edTrimBox").style.display=multi?"none":"contents";
   EDIT.segs=multi?CLIP.segments.map(([start,end])=>({start,end})):null;
   if(multi){await loadAllWords(p.id);const d=()=>segRows($("#edSegs"),EDIT.segs,d,s=>playSrc($("#edVideo"),p.id,s));d()}
@@ -848,6 +982,7 @@ $("#edSave").onclick=async()=>{const ov={...EDIT.ov,aspect:$("#edAspect").value,
   ov.meme=($("#edMLay input:checked")||{}).value||"ninguno";ov.meme_top=$("#edMTop").value.trim();ov.meme_bottom=$("#edMBot").value.trim();
   ov.meme_vol=+$("#edMVol").value;
   if(EDIT.fxDirty){ov.meme_fx_pins=EDIT.fx.map(f=>({type:f.type,t:+f.t,sfx:f.sfx}));if(!EDIT.fx.length)ov.meme_fx=false}
+  montageOv(ov);
   const body={start:+$("#edStart").value,end:+$("#edEnd").value,hook:$("#edHook").value,title:$("#edPTitle").value,
     description:$("#edDesc").value,hashtags:$("#edTags").value,keywords:$("#edKw").value,overrides:ov};
   if(EDIT.segs)body.segments=EDIT.segs;
@@ -855,10 +990,10 @@ $("#edSave").onclick=async()=>{const ov={...EDIT.ov,aspect:$("#edAspect").value,
   $("#edSave").disabled=true;$("#edBusy").classList.add("on");$("#edFill").style.width="0%";
   try{const r=await post(`/api/projects/${PROJECT.id}/clips/${CLIP.name}`,body);await waitRender(r.job)}
   catch(e){$("#edNote").textContent="No se pudo guardar.";}
-  $("#edSave").disabled=false;$("#edBusy").classList.remove("on")};
+  $("#edBusy").classList.remove("on");setTimeout(()=>$("#edSave").disabled=false,1500)};
 async function waitRender(jid){while(true){const j=await api(`/api/jobs/${encodeURIComponent(jid)}`);
   $("#edBusyT").textContent=j.stage;$("#edFill").style.width=(j.progress||0)+"%";
-  if(j.status==="done"){const p=await api(`/api/projects/${PROJECT.id}`);renderClips(p);const c=p.clips.find(x=>x.name===CLIP.name);CLIP=c;
+  if(j.status==="done"){const p=await api(`/api/projects/${PROJECT.id}`);renderClips(p);const c=p.clips.find(x=>x.name===CLIP.name);CLIP=c;const st=c.settings;EDIT.ov={...st};fillReactPane(st).then(()=>fillMemePane(st)).then(()=>fillMontage(st));
     $("#edVideo").src=`/media/${p.id}/${c.file}?v=${c.version}`;$("#edVideo").play().catch(()=>{});$("#edNote").textContent="✅ Clip actualizado";loadSocial();return}
   if(j.status==="error"||j.status==="cancelled"){$("#edNote").textContent="Error: "+(j.error||j.status);return}
   await new Promise(r=>setTimeout(r,800))}}
@@ -868,7 +1003,7 @@ let bBrand="#C8FF3D";
 $("#brandBtn").onclick=async()=>{BRAND=await api("/api/brand");bBrand=BRAND.brand_color;
   swatches($("#bSwBrand"),BRANDS,bBrand,c=>bBrand=c);$("#bLogoPos").value=BRAND.logo_pos;$("#bStyle").value=BRAND.style;
   $("#bAspect").value=BRAND.aspect;$("#bTags").value=BRAND.hashtags||"";
-  $("#bBroll").value=BRAND.broll_dir||"";$("#bPexels").value=BRAND.pexels_key||"";$("#bNote").textContent="";
+  $("#bBroll").value=BRAND.broll_dir||"";$("#bPexels").value=BRAND.pexels_key||"";fillBrand(BRAND);$("#bNote").textContent="";
   $("#bBrollInfo").textContent=`${BRAND.broll_files} fotos/videos en la carpeta`+(BRAND.pexels_key?" · Pexels activado":"");
   $("#bLogoPrev").style.backgroundImage=BRAND.has_logo?`url(/brand/logo?v=${Date.now()})`:"none";loadTemplates();modal("#brandModal")};
 $("#bBrollOpen").onclick=()=>post("/api/broll/open");
@@ -888,14 +1023,14 @@ $("#bLogoFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   $("#bLogoPrev").style.backgroundImage=`url(/brand/logo?v=${Date.now()})`};
 $("#bLogoDel").onclick=async()=>{await api("/api/brand/logo",{method:"DELETE"});$("#bLogoPrev").style.backgroundImage="none"};
 async function saveBrand(manual){const r=await fetch("/api/brand",{method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({brand_color:bBrand,logo_pos:$("#bLogoPos").value,style:$("#bStyle").value,aspect:$("#bAspect").value,
+  body:JSON.stringify({...brandNew(),brand_color:bBrand,logo_pos:$("#bLogoPos").value,style:$("#bStyle").value,aspect:$("#bAspect").value,
     hashtags:$("#bTags").value,broll_dir:$("#bBroll").value.trim(),pexels_key:$("#bPexels").value.trim(),_manual:!!manual})});
   if(!r.ok){$("#bNote").textContent=(await r.json()).error||"No se pudo guardar";return false}return true}
 $("#bSave").onclick=async()=>{if(!await saveBrand(true))return;$("#brandModal").classList.remove("open");applyDefaults(await api("/api/brand"));loadTemplates()};
 
 function applyDefaults(b){$("#aspect").value=b.aspect;$("#style").value=b.style;color=b.color;kwColor=b.kw_color;
   swatches($("#swColor"),COLORS,color,c=>color=c);swatches($("#swKw"),COLORS,kwColor,c=>kwColor=c);
-  if(b.vo_voice)$("#vo_voice").value=b.vo_voice;if(b.react_style)$("#react_style").value=b.react_style;if(b.meme)$("#meme").value=b.meme;
+  if(b.vo_voice)$("#vo_voice").value=b.vo_voice;if(b.react_style)$("#react_style").value=b.react_style;if(b.meme)$("#meme").value=b.meme;if(b.look)$("#look").value=b.look;if(b.music)$("#music").value=b.music;
   CHECKS.forEach(k=>{if(k in b)$("#"+k).checked=!!b[k]})}
 
 // ---------------- reacciones
@@ -1132,11 +1267,12 @@ async function aiRefresh(){const s=await api("/api/ai");const st=$("#aiState"),g
   if(s.model){st.innerHTML=`✅ <b>IA activa:</b> ${esc(s.model)}. Los próximos videos tendrán puntuación y títulos de IA.`;go.textContent="Listo";go.disabled=false;go.onclick=()=>$("#aiModal").classList.remove("open")}
   else if(!s.installed){st.innerHTML=`1. Instalar <b>Ollama</b> (gratis, ~1 GB).<br>2. Descargar el modelo <b>${esc(s.recommended)}</b> (${s.recommended.includes("7b")?"4,7":"1,9"} GB).`;go.textContent="Instalar Ollama";go.disabled=busy;go.onclick=()=>post("/api/ai/install").then(aiPoll)}
   else{st.innerHTML=`Ollama está instalado. Falta descargar el modelo <b>${esc(s.recommended)}</b> (${s.recommended.includes("7b")?"4,7":"1,9"} GB, solo una vez).`;go.textContent="Descargar modelo";go.disabled=busy;go.onclick=()=>post("/api/ai/pull",{}).then(aiPoll)}
-  $("#aiNote").textContent=s.msg||"";
-  $("#chipAi").innerHTML=`IA: <b>${s.model?esc(s.model):"reglas · activar"}</b>`;$("#chipAi").classList.toggle("on",!!s.model);
+  $("#aiNote").textContent=s.msg||"";$("#aiPick").hidden=!s.installed||busy;if(!$("#aiModelSel").options.length){$("#aiModelSel").innerHTML=sel(Object.fromEntries(Object.entries(s.models).map(([k,v])=>[k,k+" — "+v])),s.recommended)}
+  if(!busy)iaChip();
   return busy}
 async function aiPoll(){clearTimeout(aiTimer);if(await aiRefresh())aiTimer=setTimeout(aiPoll,1500);else if($("#aiModal").classList.contains("open"))aiTimer=setTimeout(aiPoll,5000)}
-$("#chipAi").onclick=()=>{modal("#aiModal");aiPoll()};
+$("#chipAi").onclick=()=>{modal("#aiModal");iaDraw();aiPoll()};
+$("#aiPull").onclick=()=>post("/api/ai/pull",{model:$("#aiModelSel").value}).then(aiPoll);
 
 // ---------------- actualizaciones
 let updTimer=null;
@@ -1161,6 +1297,9 @@ let BUSY=false;
 window.addEventListener("beforeunload",e=>{if(BUSY){e.preventDefault();e.returnValue="";}});
 setInterval(async()=>{try{const l=await api("/api/projects");BUSY=l.some(p=>p.status==="running"||p.status==="queued")}catch{}},4000);
 
+</script>
+<script src="/static/mas.js"></script>
+<script>
 // ---------------- inicio
 (async()=>{STATUS=await api("/api/status");
   const opts=Object.entries(STATUS.styles).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
@@ -1172,7 +1311,7 @@ setInterval(async()=>{try{const l=await api("/api/projects");BUSY=l.some(p=>p.st
   $("#chipAi").innerHTML=`IA: <b>${STATUS.ai?esc(STATUS.ai):"reglas · activar"}</b>`;$("#chipAi").classList.toggle("on",!!STATUS.ai);
   $("#verTxt").textContent=STATUS.version;
   if(STATUS.folder)$("#folderPath").textContent=STATUS.folder;
-  applyDefaults(await api("/api/brand"));loadTemplates();loadProjects();
+  await initMas();applyDefaults(await api("/api/brand"));loadTemplates();loadProjects();
   const q=await api("/api/queue");if(q.length){current=(q.find(x=>x.status==="running")||q[0]).id;poll()}
   setTimeout(()=>updCheck(false),3000)})();
 </script>

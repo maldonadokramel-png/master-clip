@@ -25,7 +25,7 @@ import cv2
 import engine
 from engine import DATA_DIR, IS_MAC, IS_WIN, NO_WINDOW, bare, norm
 
-VERSION = "2.2.0"
+VERSION = "3.0.0"
 REPO = "maldonadokramel-png/master-clip"
 UA = {"User-Agent": "MasterClip/" + VERSION}
 
@@ -387,12 +387,15 @@ UPLOAD_URLS = {
 
 def platform_texts(clip):
     title = (clip.get("title") or "").strip()
+    foot = (engine.load_brand().get("footer") or "").strip()
     desc = (clip.get("description") or "").strip()
     if desc == title:
         desc = ""
     tags = [t for t in (clip.get("hashtags") or []) if t]
     body = "\n\n".join(x for x in (title, desc) if x)
     yt_title = title if len(title) <= 95 else title[:92].rsplit(" ", 1)[0] + "..."
+    if foot:
+        body += "\n\n" + foot
     return {
         "tiktok": (body + "\n\n" + " ".join(tags + ["#fyp", "#parati"])).strip()[:2200],
         "instagram": (body + "\n.\n.\n" + " ".join(tags + ["#reels"])).strip()[:2200],
@@ -401,7 +404,7 @@ def platform_texts(clip):
     }
 
 
-def build_kit(project, folder):
+def build_kit(project, folder, only=None):
     """ZIP con cada clip, su miniatura y los textos para cada red social."""
     name = re.sub(r"[^\w\- ]+", "", project.get("title") or "clips",
                   flags=re.UNICODE).strip()[:40] or "clips"
@@ -409,12 +412,12 @@ def build_kit(project, folder):
     labels = {"tiktok": "TIKTOK", "instagram": "INSTAGRAM (Reels)",
               "youtube": "YOUTUBE SHORTS", "facebook": "FACEBOOK (Reels)"}
     # primero los pedidos a mano (en su orden), luego por puntos
-    clips = sorted(project.get("clips", []), key=lambda c: (not c.get("kind"), -c.get("score", 0)))
+    clips = sorted((c for c in project.get("clips", []) if not only or c["name"] in only), key=lambda c: (not c.get("kind"), -c.get("score", 0)))
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_STORED) as z:
         resumen = []
         for i, c in enumerate(clips, 1):
             base = f"{i:02d}_{c['name']}" if c.get("kind") else f"{i:02d}_{c.get('score', 0)}pts_{c['name']}"
-            for f in (c.get("file"), c.get("thumb")):
+            for f in (c.get("file"), c.get("thumb"), c.get("cover_file")):
                 if f and os.path.exists(os.path.join(folder, f)):
                     z.write(os.path.join(folder, f), f"{base}/{f}")
             txt = platform_texts(c)
@@ -431,6 +434,37 @@ def build_kit(project, folder):
 
 # ============================================================== IA local (Ollama)
 AI_STATE = {"status": "idle", "progress": 0, "msg": ""}
+
+
+MODELS = {"qwen2.5:3b": "Ligero · 1,9 GB · cualquier PC",
+          "qwen2.5:7b": "Bueno · 4,7 GB · tarjeta de 6 GB",
+          "qwen3:8b": "Muy bueno · 5,2 GB · tarjeta de 8 GB",
+          "qwen3:14b": "El mejor · 9,3 GB · tarjeta de 12 GB o más"}
+
+
+def hardware():
+    """Que PC es y que le conviene."""
+    import multiprocessing
+    vram, card = 0, ""
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total",
+                            "--format=csv,noheader,nounits"], capture_output=True, text=True,
+                           creationflags=NO_WINDOW, timeout=6)
+        if r.returncode == 0 and r.stdout.strip():
+            card, mem = r.stdout.strip().splitlines()[0].rsplit(",", 1)
+            vram = round(float(mem) / 1024, 1)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    enc = engine.video_encoder()
+    enc = enc[enc.index("-c:v") + 1] if "-c:v" in enc else str(enc[0])
+    names = {"h264_nvenc": "tarjeta NVIDIA", "h264_amf": "tarjeta AMD", "h264_qsv": "Intel",
+             "h264_videotoolbox": "Mac", "libx264": "procesador"}
+    fast = engine.gpu_available() or engine.mlx_available()
+    return {"cpu": multiprocessing.cpu_count(), "card": card.strip(), "vram": vram,
+            "encoder": names.get(enc, enc), "fast": fast,
+            "whisper": "medium" if fast else "small",
+            "model": "qwen3:14b" if vram >= 11.5 else "qwen3:8b" if vram >= 7.5
+            else recommended_model()}
 
 
 def recommended_model():
@@ -454,7 +488,7 @@ def ai_status():
     model = engine.ollama_model()
     return {"installed": bool(ollama_exe()) or model is not None,
             "running": _ollama_running(), "model": model,
-            "recommended": recommended_model(), **AI_STATE}
+            "recommended": recommended_model(), "models": MODELS, **AI_STATE}
 
 
 def _ollama_running():
@@ -617,7 +651,8 @@ def selftest():
     res = {"version": VERSION, "platform": platform.platform(), "machine": platform.machine()}
     fails = []
     for mod in ("cv2", "faster_whisper", "ctranslate2", "piper_tts", "onnxruntime", "flask",
-                "yt_dlp", "PIL", "reacciones", "memes", "resumen", "indicaciones"):
+                "yt_dlp", "PIL", "reacciones", "memes", "resumen", "indicaciones",
+                "estilos", "montaje", "portadas", "transcribir", "publicar", "ia"):
         try:
             __import__(mod)
             res[mod] = "ok"
@@ -646,6 +681,19 @@ def selftest():
     except Exception as e:  # noqa: BLE001
         res["cortes_y_memes"] = "FALLO: " + str(e)[:200]
         fails.append("cortes_y_memes")
+    try:
+        import estilos
+        import portadas
+        for sid in ("clasico", "marcador", "papel"):
+            if not os.path.isfile(estilos.preview(sid, False)):
+                raise RuntimeError("no sale la muestra de " + sid)
+        bg = np.zeros((960, 540, 3), np.uint8)
+        for d in portadas.DESIGNS:
+            portadas.draw(bg.copy(), {"design": d, "text": "¿Qué pasó aquí?"}, 540, 960)
+        res["estilos_y_portadas"] = f"ok ({len(estilos.STYLES)} estilos, {len(portadas.DESIGNS)} portadas)"
+    except Exception as e:  # noqa: BLE001
+        res["estilos_y_portadas"] = "FALLO: " + str(e)[:200]
+        fails.append("estilos_y_portadas")
     if IS_MAC and platform.machine() == "arm64":
         try:
             import mlx_whisper  # noqa: F401

@@ -1,4 +1,4 @@
-## Master Clip 2.2
+## Master Clip 3.0
 
 **Descarga según tu ordenador:**
 - **Windows:** `MasterClipSetup.exe`
@@ -8,10 +8,14 @@
 Si ya tienes Master Clip, instala encima: tus proyectos y tu marca se conservan. Master Clip te avisa solo cuando haya otra nueva.
 
 ### Novedades
-- **Cortes con indicaciones (opcional).** Pega un texto con los tiempos que quieres ("Clip 1: 5:10 a 6:20", "resumir de 40:00 a 50:00 en 60 segundos") y Master Clip hace esos cortes. Antes de empezar te muestra lo que entendió.
-- **Resumen con hilo.** Escribe un tema y arma un solo clip con las partes del programa donde se habla de eso: planteamiento, debate y cierre. Puedes cambiar, mover o quitar partes.
-- **Reacciones.** Busca videos de reacción en internet, guárdalos en tu biblioteca y ponlos en los clips: pantalla completa, ventanita o pantalla dividida.
-- **Memes en video.** Tres plantillas, textos sugeridos en dominicano y cinco efectos con sonido.
+- **Tres modos.** Sacar clips, poner subtítulos al video completo o solo transcribir (Word, SRT, texto y capítulos de YouTube).
+- **50 estilos de subtítulos** con vista previa en movimiento, y puedes guardar los tuyos.
+- **Montaje.** Lo mejor primero, memes que pausan el video, zooms, cambios de cámara, 2 pantallas, color, música y cierre. Todo se mueve en una línea de tiempo.
+- **Portadas.** 16 diseños con el mejor fotograma del clip.
+- **Publicaciones.** Un calendario gratis te avisa a la hora. Opcional: conecta Zernio para publicar solo, o Telegram para recibir los clips.
+- **Más IA, si quieres.** Ideas de títulos, traducción de subtítulos y conexión con tu propia cuenta de Claude, ChatGPT, Gemini u OpenRouter. La IA local sigue siendo gratis.
+- **Continuar.** Si detienes un trabajo o se cierra el programa, sigue donde quedó.
+- **Tus clips, en orden.** Favoritos, publicados, búsqueda y mapa del video.
 
 Las reacciones marcadas con 🟠 pueden tener derechos de autor: tú decides si las publicas.
 

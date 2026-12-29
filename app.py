@@ -19,6 +19,12 @@ import reacciones
 import memes
 import resumen
 import indicaciones
+import estilos
+import ia
+import montaje
+import portadas
+import publicar
+import transcribir
 
 os.makedirs(engine.DATA_DIR, exist_ok=True)
 if sys.stdout is None or sys.stderr is None:  # exe sin consola
@@ -103,6 +109,23 @@ def queue_worker():
 threading.Thread(target=queue_worker, daemon=True).start()
 
 
+@app.before_request
+def only_local():
+    """Solo la propia ventana puede usar la app: otra pagina web abierta en el PC no."""
+    host = (request.host or "").rsplit(":", 1)[0]
+    origin = request.headers.get("Origin")
+    if host not in ("127.0.0.1", "localhost") or (
+            origin and origin not in (URL, f"http://localhost:{PORT}")):
+        abort(403)
+
+
+def get_clip(p, name):
+    clip = next((c for c in p.get("clips", []) if c["name"] == name), None)
+    if clip is None:
+        abort(404)
+    return clip
+
+
 # ------------------------------------------------------------------ paginas
 @app.get("/")
 def index():
@@ -116,11 +139,17 @@ def ping():
 
 @app.get("/api/status")
 def status():
-    return jsonify(gpu=engine.gpu_available(), ai=engine.ollama_model(),
+    return jsonify(gpu=engine.gpu_available(), ai=ia.active(),
                    mlx=engine.mlx_available(), apple=engine.apple_silicon(),
                    mac=engine.IS_MAC, version=extras.VERSION,
                    folder=engine.PROJECTS, voices=extras.VOICES,
-                   styles={k: v["name"] for k, v in engine.STYLES.items()},
+                   styles=estilos.all_names(), my_styles=list(estilos.my_styles()),
+                   fonts=sorted(estilos.FONT_FILES), intro_fx=montaje.INTRO_FX,
+                   intro_trans=montaje.INTRO_TRANS, zooms=montaje.ZOOMS, looks=montaje.LOOKS,
+                   cams=montaje.CAMS, title_styles=engine.TITLE_STYLES, langs=ia.LANGS,
+                   covers={k: {"name": v[0], "color": v[3], "accent": v[4]}
+                           for k, v in portadas.DESIGNS.items()},
+                   exports=transcribir.FORMATS,
                    aspects=list(engine.ASPECTS), defaults=engine.DEFAULTS)
 
 
@@ -157,11 +186,12 @@ def create_job():
     if data.get("project"):
         pid = data["project"]
         folder = engine.project_dir(pid)
-        srcs = [f for f in os.listdir(folder) if f.startswith("fuente.")] \
-            if os.path.isdir(folder) else []
-        if not srcs:
-            abort(400)
-        source, url, title = os.path.join(folder, srcs[0]), None, data.get("title")
+        if pid in JOBS and JOBS[pid]["status"] in ("running", "queued"):
+            return jsonify(error="Ese video ya está en proceso"), 409
+        source = find_source(pid, folder)
+        if not source:
+            return jsonify(error=NO_SOURCE), 400
+        url, title = None, data.get("title")
     elif text and resolve_local(text):
         source = resolve_local(text)
         title = os.path.splitext(os.path.basename(source))[0]
@@ -174,6 +204,37 @@ def create_job():
         abort(400)
     job = {"id": pid, "kind": "analyze", "folder": folder, "source": source, "url": url,
            "title": title or pid, "opts": opts, "created": time.strftime("%Y-%m-%d %H:%M")}
+    if data.get("project") and os.path.exists(os.path.join(folder, "proyecto.json")):
+        job["again"] = True   # otra pasada sobre un video ya transcrito
+        job["title"] = title or engine.load_project(pid).get("title") or pid
+    return jsonify(id=start_job(job, engine.run_analyze))
+
+
+def find_source(pid, folder):
+    try:
+        src = engine.load_project(pid).get("source_path")
+        if src and os.path.exists(src):
+            return src
+    except (OSError, ValueError):
+        pass
+    srcs = [f for f in os.listdir(folder) if f.startswith("fuente.")] \
+        if os.path.isdir(folder) else []
+    return os.path.join(folder, srcs[0]) if srcs else None
+
+
+@app.post("/api/projects/<pid>/continuar")
+def resume_job(pid):
+    """Sigue un proyecto detenido, con error o interrumpido, sin repetir lo ya hecho."""
+    if pid in JOBS and JOBS[pid]["status"] in ("running", "queued"):
+        return jsonify(id=pid)
+    p = engine.load_project(pid)
+    folder = engine.project_dir(pid)
+    src = find_source(pid, folder)
+    if not src and not p.get("url"):
+        return jsonify(error=NO_SOURCE), 400
+    job = {"id": pid, "kind": "analyze", "folder": folder, "source": src,
+           "url": None if src else p["url"], "title": p.get("title") or pid,
+           "opts": p.get("opts") or {}, "created": p.get("created"), "resume": True}
     return jsonify(id=start_job(job, engine.run_analyze))
 
 
@@ -206,11 +267,18 @@ def projects():
                     m = json.load(f)
             except (OSError, ValueError):
                 continue
-            if pid in JOBS:
-                m["status"] = JOBS[pid]["status"]
+            fix_status(pid, m)
             m["id"] = pid
             out.append(m)
     return jsonify(out)
+
+
+def fix_status(pid, p):
+    if pid in JOBS:
+        p["status"] = JOBS[pid]["status"]
+    elif p.get("status") in ("running", "queued"):
+        p["status"] = "interrupted"   # la app se cerro a mitad del trabajo
+    p["left"] = len(p.pop("plan", None) or [])
 
 
 @app.get("/api/projects/<pid>")
@@ -219,8 +287,7 @@ def project(pid):
         p = engine.load_project(pid)
     except OSError:
         abort(404)
-    if pid in JOBS:
-        p["status"] = JOBS[pid]["status"]
+    fix_status(pid, p)
     for c in p.get("clips", []):
         c.setdefault("label", engine.score_label(c.get("score", 0)))
         if not c.get("why") and c.get("parts"):
@@ -368,7 +435,8 @@ def media(pid, fname):
 @app.post("/api/projects/<pid>/kit")
 def social_kit(pid):
     p = engine.load_project(pid)
-    z = extras.build_kit(p, engine.project_dir(pid))
+    only = (request.get_json(silent=True) or {}).get("only")
+    z = extras.build_kit(p, engine.project_dir(pid), only)
     return send_file(z, as_attachment=True, download_name=os.path.basename(z))
 
 
@@ -404,7 +472,7 @@ def reveal_clip(pid, name):
 
 
 # ------------------------------------------------------------------ marca
-BRAND_EXTRA = ("broll_dir", "pexels_key", "giphy_key")
+BRAND_EXTRA = ("broll_dir", "pexels_key", "giphy_key", "title_rules")
 DEFAULT_BROLL = extras.DEFAULT_BROLL
 
 
@@ -413,6 +481,7 @@ def get_brand():
     b = dict(engine.DEFAULTS)
     b.update(engine.load_brand())
     b["has_logo"] = bool(engine.logo_path())
+    b["has_overlay"] = bool(engine.overlay_path())
     b.setdefault("broll_dir", DEFAULT_BROLL)
     b.setdefault("pexels_key", "")
     b["broll_files"] = len(extras.local_broll_index(b["broll_dir"]))
@@ -660,7 +729,7 @@ def orders_check():
 def memes_info():
     return jsonify(layouts=memes.LAYOUTS, fx={k: v[0] for k, v in memes.FX.items()},
                    fx_sfx={k: v[2] for k, v in memes.FX.items()}, sounds=memes.list_sounds(),
-                   ai=bool(engine.ollama_model()))
+                   ai=bool(ia.active()))
 
 
 @app.post("/api/projects/<pid>/clips/<name>/memes")
@@ -811,6 +880,403 @@ def logo_file():
     if not p:
         abort(404)
     return send_file(p, max_age=0)
+
+
+# ------------------------------------------------------------------ estilos de subtitulos
+@app.get("/api/styles/<sid>/muestra")
+def style_preview(sid):
+    if sid not in estilos.all_names():
+        abort(404)
+    with _MUESTRA:
+        path = estilos.preview(sid, request.args.get("anim") == "1")
+    return send_file(path, conditional=True, max_age=3600)
+
+
+_MUESTRA = threading.Semaphore(4)
+
+
+@app.post("/api/styles")
+def style_save():
+    d = request.get_json(force=True)
+    if not str(d.get("name") or "").strip():
+        return jsonify(error="Ponle un nombre"), 400
+    sid = estilos.save_mine(str(d["name"]), {**engine.DEFAULTS, **(d.get("settings") or {})})
+    return jsonify(id=sid, styles=estilos.all_names(), mine=list(estilos.my_styles()))
+
+
+@app.delete("/api/styles/<sid>")
+def style_delete(sid):
+    estilos.delete_mine(sid)
+    return jsonify(styles=estilos.all_names(), mine=list(estilos.my_styles()))
+
+
+# ------------------------------------------------------------------ organizar clips
+@app.post("/api/projects/<pid>/clips/<name>/marcar")
+def clip_mark(pid, name):
+    p = engine.load_project(pid)
+    c = get_clip(p, name)
+    d = request.get_json(force=True)
+    for k in ("star", "published"):
+        if k in d:
+            c[k] = bool(d[k])
+    engine.save_project(p)
+    return jsonify(ok=True)
+
+
+@app.delete("/api/projects/<pid>/clips/<name>")
+def clip_delete(pid, name):
+    p = engine.load_project(pid)
+    c = get_clip(p, name)
+    p["clips"] = [x for x in p["clips"] if x["name"] != name]
+    engine.save_project(p)
+    for f in (c.get("file"), c.get("thumb"), c.get("cover_file"), name + ".srt", name + ".txt"):
+        try:
+            if f:
+                os.remove(os.path.join(engine.project_dir(pid), os.path.basename(f)))
+        except OSError:
+            pass
+    return jsonify(ok=True)
+
+
+# ------------------------------------------------------------------ portadas
+def _cover_ctx(pid, name):
+    p = engine.load_project(pid)
+    if not _source_ok(p):
+        raise ValueError(NO_SOURCE)
+    c = get_clip(p, name)
+    s = engine.settings_for(p, c)
+    d = request.get_json(silent=True) or {}
+    if d.get("aspect") in engine.ASPECTS:
+        s["aspect"] = d["aspect"]
+    cfg = portadas.settings(c, s)
+    cfg.update({k: v for k, v in (d.get("cover") or {}).items() if k in portadas.KEYS})
+    return p, c, s, cfg
+
+
+@app.get("/api/projects/<pid>/clips/<name>/portada")
+def cover_info(pid, name):
+    try:
+        p, c, s, cfg = _cover_ctx(pid, name)
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+    if cfg["frame"] is None:
+        cfg["frame"] = portadas.best_time(p["source_path"], c)
+    return jsonify(cover=cfg, times=portadas.times(c, 8), file=c.get("cover_file"))
+
+
+@app.post("/api/projects/<pid>/clips/<name>/portada/ver")
+def cover_preview(pid, name):
+    try:
+        p, c, s, cfg = _cover_ctx(pid, name)
+        img, _ = portadas.render(p["source_path"], c, s, engine.project_dir(pid), cfg, 0.5)
+    except (ValueError, RuntimeError) as e:
+        return jsonify(error=str(e)), 400
+    import cv2
+    return Response(cv2.imencode(".jpg", img)[1].tobytes(), mimetype="image/jpeg")
+
+
+@app.post("/api/projects/<pid>/clips/<name>/portada")
+def cover_save(pid, name):
+    try:
+        p, c, s, cfg = _cover_ctx(pid, name)
+        c["cover"] = cfg
+        c["cover_file"], _, _ = portadas.make(p["source_path"], c, s, engine.project_dir(pid))
+    except (ValueError, RuntimeError) as e:
+        return jsonify(error=str(e)), 400
+    c["cover_version"] = int(time.time())
+    engine.save_project(p)
+    return jsonify(file=c["cover_file"], version=c["cover_version"])
+
+
+@app.post("/api/projects/<pid>/clips/<name>/portada/fondo")
+def cover_bg(pid, name):
+    get_clip(engine.load_project(pid), name)
+    import cv2
+    import numpy as np
+    img = cv2.imdecode(np.frombuffer(request.get_data(), np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        return jsonify(error="No pude leer esa imagen"), 400
+    fname = f"fondo_{int(time.time())}.jpg"
+    portadas.save(img, os.path.join(engine.project_dir(pid), fname))
+    return jsonify(image=fname)
+
+
+# ------------------------------------------------------------------ musica, cierre y marco
+MEDIA_DIRS = {"musica": (montaje.MUSIC_DIR, montaje.AUD_EXT, montaje.list_music),
+              "cierre": (montaje.OUTRO_DIR, montaje.IMG_EXT + montaje.VID_EXT,
+                         montaje.list_outros)}
+
+
+@app.get("/api/medios")
+def media_list():
+    return jsonify(musica=montaje.list_music(), cierre=montaje.list_outros())
+
+
+@app.post("/api/medios/<kind>")
+def media_add(kind):
+    folder, exts, lister = MEDIA_DIRS.get(kind) or abort(404)
+    raw = os.path.basename(unquote(request.headers.get("X-Filename", "")))
+    ext = os.path.splitext(raw)[1].lower()
+    if ext not in exts:
+        return jsonify(error="Ese tipo de archivo no sirve aquí"), 400
+    os.makedirs(folder, exist_ok=True)
+    fname = safe_name(os.path.splitext(raw)[0]) + ext
+    with open(os.path.join(folder, fname), "wb") as f:
+        shutil.copyfileobj(request.stream, f, 1024 * 1024)
+    return jsonify(name=fname, items=lister())
+
+
+@app.post("/api/medios/<kind>/abrir")
+def media_open(kind):
+    folder, _, lister = MEDIA_DIRS.get(kind) or abort(404)
+    lister()
+    engine.open_path(folder)
+    return jsonify(ok=True)
+
+
+@app.get("/medios/<kind>/<path:fname>")
+def media_file(kind, fname):
+    folder, _, _ = MEDIA_DIRS.get(kind) or abort(404)
+    return send_from_directory(folder, fname, conditional=True, max_age=0)
+
+
+@app.post("/api/brand/marco")
+def set_overlay():
+    import io
+    from PIL import Image
+    try:
+        im = Image.open(io.BytesIO(request.get_data())).convert("RGBA")
+    except Exception:  # noqa: BLE001
+        return jsonify(error="Usa una imagen PNG"), 400
+    if im.getchannel("A").getextrema()[0] > 200:
+        return jsonify(error="Ese PNG no tiene partes transparentes y taparía el video."), 400
+    im.save(os.path.join(engine.DATA_DIR, "marco.png"))
+    return jsonify(ok=True)
+
+
+@app.delete("/api/brand/marco")
+def del_overlay():
+    p = engine.overlay_path()
+    if p:
+        os.remove(p)
+    return jsonify(ok=True)
+
+
+@app.get("/brand/marco")
+def overlay_file():
+    return send_file(engine.overlay_path() or abort(404), max_age=0)
+
+
+# ------------------------------------------------------------------ IA: proveedor, ideas, traducir
+@app.get("/api/ia")
+def ia_get():
+    return jsonify(ia.status())
+
+
+@app.post("/api/ia")
+def ia_set():
+    d = request.get_json(force=True)
+    prov = d.get("provider")
+    if prov not in ia.PROVIDERS:
+        return jsonify(error="Proveedor desconocido"), 400
+    if d.get("forget"):
+        ia.save_keys({prov: None, prov + "_model": None, "provider": "local"})
+        return jsonify(ia.status())
+    models = []
+    if prov != "local":
+        key = str(d.get("key") or "").strip()
+        try:
+            models = ia.list_models(prov, key or None)
+        except Exception as e:  # noqa: BLE001
+            return jsonify(error=str(e)[:200]), 400
+        if not models:
+            return jsonify(error="Pega tu clave primero."), 400
+        model = d.get("model") or ia.load_keys().get(prov + "_model")
+        ch = {prov: key} if key else {}
+        if model in models:
+            ch.update({prov + "_model": model, "provider": prov})
+        ia.save_keys(ch)
+    else:
+        ia.save_keys({"provider": "local"})
+    return jsonify(ia.status() | {"models": models})
+
+
+@app.get("/api/hardware")
+def hardware():
+    return jsonify(extras.hardware())
+
+
+def _ideas(text, whole, plain=None):
+    if len(text.split()) < 5:
+        return jsonify(error="No hay texto suficiente."), 400
+    if ia.active():
+        try:
+            return jsonify(ia.ideas(text, whole))
+        except Exception as e:  # noqa: BLE001
+            return jsonify(ia.ideas_rules(plain or text) | {"note": "La IA falló: " + str(e)[:160]})
+    return jsonify(ia.ideas_rules(plain or text) | {
+        "note": "Son ideas automáticas. Activa la IA (arriba) para títulos mejores."})
+
+
+@app.post("/api/projects/<pid>/clips/<name>/ideas")
+def clip_ideas(pid, name):
+    c = get_clip(engine.load_project(pid), name)
+    return _ideas(" ".join(w["w"] for w in engine.clip_words(engine.load_words(pid), c)), False)
+
+
+@app.post("/api/projects/<pid>/clips/<name>/traducir")
+def clip_translate(pid, name):
+    p = engine.load_project(pid)
+    c = get_clip(p, name)
+    if not ia.active():
+        return jsonify(error="Para traducir hace falta la IA. Actívala arriba (es gratis)."), 400
+    lang = (request.get_json(force=True) or {}).get("lang")
+    try:
+        ws = ia.translate_words(engine.clip_words(engine.load_words(pid), c), lang)
+    except Exception as e:  # noqa: BLE001
+        return jsonify(error=str(e)[:200]), 400
+    p = engine.load_project(pid)
+    c = get_clip(p, name)
+    c["word_edits"] = ws
+    text = " ".join(w["w"] for w in ws)
+    c["keywords"] = engine.auto_keywords(text)
+    engine.save_project(p)
+    return jsonify(text=text, keywords=c["keywords"])
+
+
+# ------------------------------------------------------------------ transcripcion
+@app.get("/api/projects/<pid>/transcripcion")
+def transcript(pid):
+    p = engine.load_project(pid)
+    ws = engine.load_words(pid)
+    if not p.get("chapters"):
+        p["chapters"] = transcribir.chapters_rules(ws, p.get("duration") or 0)
+    return jsonify(title=p.get("title"), duration=p.get("duration"), chapters=p["chapters"],
+                   has_video=p.get("has_video", True), lines=transcribir.lines(ws),
+                   ideas=p.get("ideas"))
+
+
+@app.post("/api/projects/<pid>/capitulos")
+def save_chapters(pid):
+    p = engine.load_project(pid)
+    out = []
+    for line in str(request.get_json(force=True).get("text") or "").splitlines()[:60]:
+        m = re.match(r"\s*(\d+(?::\d{1,2}){1,2})\s+(.+)", line)
+        if m:
+            out.append({"t": m.group(1), "title": m.group(2).strip()[:100]})
+    p["chapters"] = out
+    engine.save_project(p)
+    return jsonify(chapters=out)
+
+
+@app.get("/api/projects/<pid>/exportar/<fmt>")
+def transcript_export(pid, fmt):
+    if fmt not in transcribir.FORMATS:
+        abort(404)
+    path = transcribir.export(engine.load_project(pid), engine.load_words(pid), fmt,
+                              engine.project_dir(pid))
+    return send_file(path, as_attachment=True, download_name=os.path.basename(path), max_age=0)
+
+
+@app.post("/api/projects/<pid>/ideas")
+def project_ideas(pid):
+    r = _ideas(transcribir.timed(engine.load_words(pid)), True,
+               " ".join(w["w"] for w in engine.load_words(pid)))
+    if isinstance(r, tuple):
+        return r
+    d = r.get_json()
+    p = engine.load_project(pid)
+    p["ideas"] = d
+    if d.get("chapters"):
+        p["chapters"] = d["chapters"]
+    engine.save_project(p)
+    return r
+
+
+@app.get("/api/projects/<pid>/para-chat")
+def chat_prompt(pid):
+    """Texto listo para pegar en ChatGPT, Claude o Gemini (gratis, sin clave)."""
+    text = transcribir.timed(engine.load_words(pid))
+    if request.args.get("que") == "titulos":
+        return jsonify(text=ia.ideas_prompt(text, True))
+    return jsonify(text=ia.pick_prompt(text, int(request.args.get("n") or 8)))
+
+
+# ------------------------------------------------------------------ publicaciones
+def _tell(fn, *a):
+    try:
+        return jsonify(fn(*a) or {"ok": True})
+    except (ValueError, RuntimeError) as e:
+        return jsonify(error=str(e)), 400
+
+
+@app.get("/api/publicaciones")
+def pub_list():
+    k = ia.load_keys()
+    return jsonify(items=sorted(publicar.load(), key=lambda e: -(e.get("when") or e["created"])),
+                   nets=publicar.NETS, zernio=bool(k.get("zernio")),
+                   telegram=bool(k.get("telegram_token") and k.get("telegram_chat")))
+
+
+@app.get("/api/publicaciones/cuentas")
+def pub_accounts():
+    try:
+        return jsonify(accounts=publicar.accounts())
+    except RuntimeError as e:
+        return jsonify(error=str(e)), 400
+
+
+@app.post("/api/publicaciones/conectar")
+def pub_connect():
+    d = request.get_json(force=True)
+    old = ia.load_keys()
+    ch = {k: str(d[k]).strip() for k in ("zernio", "telegram_token", "telegram_chat") if k in d}
+    ia.save_keys(ch)
+    if ch.get("zernio"):
+        try:
+            return jsonify(accounts=publicar.accounts())
+        except RuntimeError as e:
+            ia.save_keys({"zernio": old.get("zernio")})
+            return jsonify(error=str(e)), 400
+    return jsonify(ok=True)
+
+
+@app.post("/api/projects/<pid>/clips/<name>/publicar")
+def pub_create(pid, name):
+    p = engine.load_project(pid)
+    return _tell(publicar.create, p, get_clip(p, name), request.get_json(force=True))
+
+
+@app.post("/api/projects/<pid>/clips/<name>/telegram")
+def pub_telegram(pid, name):
+    c = get_clip(engine.load_project(pid), name)
+    return _tell(lambda: {"ok": publicar.telegram(
+        os.path.join(engine.project_dir(pid), c["file"]), publicar.caption(c))})
+
+
+@app.post("/api/publicaciones/<eid>/<act>")
+def pub_action(eid, act):
+    d = request.get_json(silent=True) or {}
+    if act == "hora":
+        return _tell(publicar.reschedule, eid, float(d.get("when") or 0))
+    if act == "reintentar":
+        return _tell(publicar.retry, eid)
+    if act == "hecho":
+        e = publicar.mark(eid, "publicado")
+        if e:
+            try:
+                p = engine.load_project(e["project"])
+                get_clip(p, e["clip"])["published"] = True
+                engine.save_project(p)
+            except Exception:  # noqa: BLE001
+                pass
+        return jsonify(ok=True)
+    abort(404)
+
+
+@app.delete("/api/publicaciones/<eid>")
+def pub_delete(eid):
+    return _tell(publicar.remove, eid)
 
 
 # ------------------------------------------------------------------ arranque
@@ -980,6 +1446,7 @@ def main():
     print(f"\n  MASTER CLIP {extras.VERSION} listo en {URL}\n")
     threading.Thread(target=extras.start_ollama, daemon=True).start()
     threading.Thread(target=extras.check_update, daemon=True).start()
+    threading.Thread(target=publicar.worker, daemon=True).start()
     server = threading.Thread(
         target=lambda: app.run(host="127.0.0.1", port=PORT, threaded=True,
                                use_reloader=False),

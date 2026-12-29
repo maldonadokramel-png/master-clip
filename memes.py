@@ -281,12 +281,8 @@ Puedes usar 1 o 2 emojis por texto."""
 
 def ai_suggestions(words, model, timeout=90):
     text = " ".join(w["w"] for w in words)[:2500]
-    body = json.dumps({"model": model, "prompt": AI_MEME_PROMPT.format(text=text), "stream": False,
-                       "format": "json", "options": {"temperature": 0.9, "num_ctx": 4096}}).encode()
-    req = urllib.request.Request(engine.OLLAMA + "/api/generate", data=body,
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.loads(json.loads(r.read())["response"])
+    import ia
+    out = ia.ask_json(AI_MEME_PROMPT.format(text=text), timeout=timeout)
     res = []
     for m in out.get("memes", []) if isinstance(out, dict) else []:
         if not isinstance(m, dict):
@@ -304,7 +300,8 @@ def ai_suggestions(words, model, timeout=90):
 def suggest(words, hook="", use_ai=True):
     rules, emo = rule_suggestions(words, hook)
     ai, note = [], ""
-    model = engine.ollama_model() if use_ai else None
+    import ia
+    model = ia.active() if use_ai else None
     if model:
         try:
             ai = ai_suggestions(words, model)

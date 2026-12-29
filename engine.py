@@ -34,7 +34,7 @@ FROZEN = getattr(sys, "frozen", False)
 BASE = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = getattr(sys, "_MEIPASS", BASE)           # archivos de la app
 _VIDEOS = "Movies" if IS_MAC else "Videos"
-DATA_DIR = (os.path.join(os.path.expanduser("~"), _VIDEOS, "Master Clip")
+DATA_DIR = os.environ.get("MC_DATA") or (os.path.join(os.path.expanduser("~"), _VIDEOS, "Master Clip")
             if FROZEN else BASE)                    # proyectos y ajustes del usuario
 PROJECTS = os.path.join(DATA_DIR, "proyectos")
 BRAND_FILE = os.path.join(DATA_DIR, "marca.json")
@@ -72,6 +72,20 @@ DEFAULTS = {
     # memes: plantilla de texto + efectos con sonido
     "meme": "ninguno", "meme_top": "", "meme_bottom": "",
     "meme_fx": False, "meme_fx_max": 2, "meme_fx_pins": [], "meme_vol": 0.9,
+    # subtitulos: letra, tamano y altura (0 = automatica)
+    "cap_font": "", "cap_size": 1.0, "cap_y": 0,
+    # gancho al inicio, memes con pausa, cierre y musica
+    "intro": False, "intro_secs": 3.0, "intro_at": -1, "intro_fx": "bn", "intro_trans": "flash",
+    "intro_sfx": "whoosh", "inserts": [], "outro_on": False, "outro": "", "outro_secs": 2.5,
+    "music": "", "music_vol": 0.18, "music_duck": True,
+    # zoom, camaras y color
+    "zooms": [], "zoom_auto": False, "zoom_sfx": False, "cams": [], "two_x": None,
+    "two_x2": None, "look": "ninguno",
+    # marca: titulo, logo, marco (overlay) y portada
+    "title_style": "caja", "title_y": 0, "logo_scale": 1.0, "logo_alpha": 1.0,
+    "logo_shadow": False, "overlay_on": True, "cover_auto": False, "cover_first": False,
+    "cover_design": "caja", "cover_font": "", "cover_color": "", "cover_accent": "",
+    "footer": "",
 }
 
 
@@ -175,6 +189,9 @@ def video_encoder():
     else:
         tries.append(["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "23",
                       "-b:v", "0", "-maxrate", "10M", "-bufsize", "20M"])
+        tries.append(["-c:v", "h264_amf", "-quality", "balanced", "-rc", "cqp", "-qp_i", "21",
+                      "-qp_p", "23"])                                   # AMD Radeon
+        tries.append(["-c:v", "h264_qsv", "-global_quality", "23"])      # Intel
     for enc in tries:
         r = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "lavfi",
                             "-i", "color=s=320x240:d=0.1", *enc, "-f", "null", "-"],
@@ -201,6 +218,11 @@ def save_brand(b):
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(BRAND_FILE, "w", encoding="utf-8") as f:
         json.dump(b, f, ensure_ascii=False, indent=1)
+
+
+def overlay_path():
+    p = os.path.join(DATA_DIR, "marco.png")
+    return p if os.path.exists(p) else None
 
 
 def logo_path():
@@ -352,6 +374,7 @@ def _load_model(size, device, log):
 
 MLX_MODELS = {"small": "mlx-community/whisper-small-mlx",
               "medium": "mlx-community/whisper-medium-mlx",
+              "large-v3-turbo": "mlx-community/whisper-large-v3-turbo",
               "large-v3": "mlx-community/whisper-large-v3-turbo"}
 
 
@@ -424,7 +447,7 @@ def transcribe(audio, size, language, log, progress, cancelled):
         except Exception as e:  # noqa: BLE001
             log(f"La GPU de Apple falló ({str(e)[:120]}). Sigo con la CPU...")
     devices = ["cuda", "cpu"] if gpu_available() else ["cpu"]
-    cpu_size = {"medium": "small", "large-v3": "medium"}.get(size, size)
+    cpu_size = {"medium": "small", "large-v3-turbo": "small", "large-v3": "medium"}.get(size, size)
     for i, device in enumerate(devices):
         try:
             model = _load_model(size if device == "cuda" else cpu_size, device, log)
@@ -656,11 +679,13 @@ def pick_moments(words, energy, n_clips, min_len, max_len, topic=""):
     terms = topic_terms(topic)
     cands = []
     for a in range(len(sents)):
+        last = None   # en clips largos basta probar un final cada pocos segundos
         for b in range(a, len(sents)):
             dur = sents[b]["e"] - sents[a]["s"]
             if dur > max_len:
                 break
-            if dur >= min_len:
+            if dur >= min_len and (last is None or dur - last >= (max_len - min_len) / 25):
+                last = dur
                 c = score_window(words, sents, a, b, energy, e_med, e_hi, target)
                 if terms:
                     c["topic_hits"] = topic_hits(c["text"], terms)
@@ -806,7 +831,18 @@ def auto_emojis(keywords):
 OLLAMA = "http://127.0.0.1:11434"
 
 
+_OLLAMA_SEEN = [0.0, None]
+
+
 def ollama_model():
+    """Modelo local disponible. Se recuerda unos segundos: preguntar sin Ollama tarda."""
+    if time.time() - _OLLAMA_SEEN[0] > 8:
+        _OLLAMA_SEEN[1] = _find_ollama_model()
+        _OLLAMA_SEEN[0] = time.time()
+    return _OLLAMA_SEEN[1]
+
+
+def _find_ollama_model():
     try:
         with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=1.5) as r:
             models = [m["name"] for m in json.loads(r.read()).get("models", [])]
@@ -814,7 +850,7 @@ def ollama_model():
         return None
     if not models:
         return None
-    for pref in ("qwen2.5:7b", "qwen2.5", "llama3.1", "gemma", "mistral"):
+    for pref in ("qwen3:14b", "qwen3:8b", "qwen2.5:7b", "qwen3", "qwen2.5", "llama3.1", "gemma", "mistral"):
         for m in models:
             if m.startswith(pref):
                 return m
@@ -838,7 +874,9 @@ Fragmento:
 
 
 def ai_enrich(cands, model, log, topic="", cancelled=lambda: False):
-    log(f"La IA local ({model}) está analizando {len(cands)} momentos...")
+    import ia
+    log(f"La IA ({model}) está analizando {len(cands)} momentos...")
+    fails = 0
     for i, c in enumerate(cands):
         if cancelled():
             raise Cancelled()
@@ -846,17 +884,15 @@ def ai_enrich(cands, model, log, topic="", cancelled=lambda: False):
             topic_line=f'. El usuario busca momentos sobre: "{topic}"' if topic else "",
             topic_key=('\n"relevance": 0-10, cuanto trata el fragmento sobre el tema buscado.'
                        if topic else ""),
-            text=c["text"][:3500])
-        body = json.dumps({"model": model, "prompt": prompt, "stream": False,
-                           "format": "json",
-                           "options": {"temperature": 0.3, "num_ctx": 4096}}).encode()
+            text=c["text"][:3500]) + ia._rules_txt()
         try:
-            req = urllib.request.Request(OLLAMA + "/api/generate", data=body,
-                                         headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=180) as r:
-                out = json.loads(json.loads(r.read())["response"])
+            out = ia.ask_json(prompt)
         except Exception as e:  # noqa: BLE001
-            log(f"  (la IA no respondió para un momento: {str(e)[:60]})")
+            log(f"  (la IA no respondió para un momento: {str(e)[:120]})")
+            fails += 1
+            if fails >= 3:   # sin saldo, sin internet...: no insistir con todos
+                log("  Sigo sin la IA.")
+                break
             continue
         try:
             c["ai_score"] = max(0, min(100, int(out.get("score", 0))))
@@ -898,20 +934,6 @@ def emoji_code(ch):
 
 
 # ============================================================== subtitulos
-STYLES = {
-    "clasico": {"name": "Clásico", "font": "Archivo Black", "size": 0.074, "upper": True,
-                "outline": 7, "shadow": 3, "per": 3, "mode": "color"},
-    "caja": {"name": "Caja", "font": "Archivo Black", "size": 0.072, "upper": True,
-             "outline": 5, "shadow": 0, "per": 3, "mode": "box"},
-    "pop": {"name": "Pop (palabra a palabra)", "font": "Anton", "size": 0.11,
-            "upper": True, "outline": 8, "shadow": 4, "per": 1, "mode": "pop"},
-    "minimal": {"name": "Minimal", "font": "Poppins SemiBold", "size": 0.056,
-                "upper": False, "outline": 3, "shadow": 2, "per": 5, "mode": "soft"},
-    "neon": {"name": "Neón", "font": "Anton", "size": 0.088, "upper": True,
-             "outline": 4, "shadow": 0, "per": 3, "mode": "neon"},
-}
-
-
 def ass_color(hex_rgb_str, alpha="00"):
     r, g, b = hex_rgb(hex_rgb_str)
     return f"&H{alpha}{b:02X}{g:02X}{r:02X}"
@@ -946,72 +968,8 @@ def caption_y(OW, OH):
 
 
 def write_ass(path, words, s, keywords, OW, OH):
-    st = STYLES.get(s.get("style"), STYLES["clasico"])
-    hl = ass_color(s.get("color", "#FFE500"))
-    kw = ass_color(s.get("kw_color", "#3DFF8A"))
-    upper = s.get("upper", st["upper"])
-    size = int(OW * st["size"]) if OH >= OW else int(OH * st["size"] * 0.9)
-    mv = caption_y(OW, OH)
-    outline_c = "&H00000000"
-    border_style = 1
-    if st["mode"] == "neon":
-        outline_c = hl
-    lines = [
-        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {OW}", f"PlayResY: {OH}",
-        "WrapStyle: 0", "ScaledBorderAndShadow: yes", "",
-        "[V4+ Styles]",
-        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
-        "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
-        "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Cap,{st['font']},{size},&H00FFFFFF,&H00FFFFFF,{outline_c},&H96000000,0,0,0,0,"
-        f"100,100,1,0,{border_style},{st['outline']},{st['shadow']},2,60,60,{mv},1",
-        "", "[Events]",
-        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-    ]
-    kwset = set(keywords or [])
-
-    def clean(t):
-        t = t.replace("{", "(").replace("}", ")").replace("\\", "")
-        return t.upper() if upper else t
-
-    chunks = chunk_words(words, st["per"])
-    for ci, ch in enumerate(chunks):
-        nxt = chunks[ci + 1][0]["s"] if ci + 1 < len(chunks) else ch[-1]["e"] + 0.4
-        chunk_end = nxt if nxt - ch[-1]["e"] < 1.0 else ch[-1]["e"] + 0.3
-        for k, w in enumerate(ch):
-            st_t = ch[0]["s"] if k == 0 else w["s"]
-            en_t = ch[k + 1]["s"] if k + 1 < len(ch) else chunk_end
-            if en_t <= st_t:
-                continue
-            parts = []
-            for j, x in enumerate(ch):
-                t = clean(x["w"])
-                is_kw = bare(x["w"]) in kwset
-                if j == k:
-                    if st["mode"] == "box":
-                        parts.append(f"{{\\3c{hl}&\\bord16\\c&H00000000&}}{t}{{\\r}}")
-                    elif st["mode"] == "soft":
-                        parts.append(f"{{\\c{hl}&}}{t}{{\\r}}")
-                    elif st["mode"] == "neon":
-                        parts.append(f"{{\\c{hl}&\\blur3}}{t}{{\\r}}")
-                    elif st["mode"] == "pop":
-                        c = kw if is_kw else hl
-                        parts.append(f"{{\\c{c}&\\fscx75\\fscy75\\t(0,110,\\fscx105\\fscy105)"
-                                     f"\\t(110,180,\\fscx100\\fscy100)}}{t}{{\\r}}")
-                    else:
-                        parts.append(f"{{\\c{hl}&\\fscx112\\fscy112}}{t}{{\\r}}")
-                elif is_kw and st["mode"] != "soft":
-                    parts.append(f"{{\\c{kw}&}}{t}{{\\r}}")
-                else:
-                    parts.append(t)
-            extra = "\\blur4" if st["mode"] == "neon" else ""
-            pop = ("{\\fscx85\\fscy85\\t(0,90,\\fscx100\\fscy100)" + extra + "}"
-                   if k == 0 and st["mode"] in ("color", "box") else
-                   ("{" + extra + "}" if extra else ""))
-            lines.append(f"Dialogue: 0,{ass_time(st_t)},{ass_time(en_t)},Cap,,0,0,0,,"
-                         f"{pop}{' '.join(parts)}")
-    with open(path, "w", encoding="utf-8-sig") as f:
-        f.write("\n".join(lines) + "\n")
+    import estilos
+    estilos.write_ass(path, words, s, keywords, OW, OH)
 
 
 def write_srt(path, words, per=6):
@@ -1033,15 +991,20 @@ def _font(name, size):
     return ImageFont.truetype(p, size)
 
 
-def render_title(text, OW, brand_color):
-    """Caja de titulo (RGBA numpy) para poner arriba del video."""
+TITLE_STYLES = {"caja": "Caja de color", "blanco": "Caja blanca", "negro": "Caja negra",
+                "sombra": "Solo letras", "franja": "Franja completa", "linea": "Una caja por línea",
+                "marcador": "Marcador"}
+
+
+def render_title(text, OW, brand_color, style="caja"):
+    """Titulo gancho (RGBA numpy) para poner encima del video."""
     from PIL import Image, ImageDraw
-    size = int(OW * 0.052)
-    font = _font("Poppins-ExtraBold.ttf", size)
+    size = int(OW * (0.062 if style in ("sombra", "marcador") else 0.052))
+    font = _font("PermanentMarker-Regular.ttf" if style == "marcador" else "Poppins-ExtraBold.ttf",
+                 size)
     max_w = int(OW * 0.80)
-    words_ = text.split()
     lines, cur = [], ""
-    for w in words_:
+    for w in text.split():
         test = (cur + " " + w).strip()
         if font.getlength(test) <= max_w or not cur:
             cur = test
@@ -1051,30 +1014,57 @@ def render_title(text, OW, brand_color):
     if cur:
         lines.append(cur)
     lines = lines[:3]
-    lh = int(size * 1.22)
+    lh = int(size * (1.5 if style == "linea" else 1.22))
     tw = int(max(font.getlength(l) for l in lines))
     pad_x, pad_y = int(size * 0.6), int(size * 0.35)
-    W, H = tw + 2 * pad_x, lh * len(lines) + 2 * pad_y
+    W, H = (OW if style == "franja" else tw + 2 * pad_x), lh * len(lines) + 2 * pad_y
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, W - 1, H - 1], radius=int(size * 0.45),
-                        fill=hex_rgb(brand_color) + (245,))
+    fill = {"blanco": (255, 255, 255), "negro": (11, 12, 15)}.get(style, hex_rgb(brand_color))
+    dark_bg = sum(c * k for c, k in zip(fill, (0.299, 0.587, 0.114))) < 120
+    ink = (255, 255, 255, 255) if dark_bg else (11, 12, 15, 255)
+    if style in ("caja", "blanco", "negro", "marcador"):
+        d.rounded_rectangle([0, 0, W - 1, H - 1], radius=int(size * 0.45), fill=fill + (245,))
+    elif style == "franja":
+        d.rectangle([0, 0, W, H], fill=fill + (245,))
     for i, l in enumerate(lines):
         lw = font.getlength(l)
-        d.text(((W - lw) / 2, pad_y + i * lh - size * 0.12), l, font=font,
-               fill=(11, 12, 15, 255))
-    return np.array(img)
+        y = pad_y + i * lh
+        if style == "linea":
+            d.rounded_rectangle([(W - lw) / 2 - size * .35, y, (W + lw) / 2 + size * .35,
+                                 y + size * 1.42], radius=int(size * 0.2), fill=fill + (250,))
+        if style == "sombra":
+            d.text(((W - lw) / 2, y - size * 0.12), l, font=font, fill=(255, 255, 255, 255),
+                   stroke_width=max(3, size // 11), stroke_fill=(0, 0, 0, 255))
+        else:
+            d.text(((W - lw) / 2, y - size * (0.02 if style == "linea" else 0.12)), l, font=font,
+                   fill=ink)
+    out = np.array(img)
+    if style == "marcador":
+        out = np.array(img.rotate(2, resample=Image.BICUBIC, expand=True))
+    return out
 
 
-def render_logo(path, OW):
-    from PIL import Image
+def render_logo(path, OW, s=None):
+    from PIL import Image, ImageFilter
+    s = s or {}
     im = Image.open(path).convert("RGBA")
-    target_w = int(OW * 0.16)
-    h = int(im.height * target_w / im.width)
-    if h > OW * 0.16:
-        h = int(OW * 0.16)
-        target_w = int(im.width * h / im.height)
-    return np.array(im.resize((target_w, h), Image.LANCZOS))
+    lim = OW * 0.16 * max(0.3, min(3.0, float(s.get("logo_scale") or 1)))
+    target_w = int(lim)
+    h = max(1, int(im.height * target_w / im.width))
+    if h > lim:
+        h = int(lim)
+        target_w = max(1, int(im.width * h / im.height))
+    im = im.resize((target_w, h), Image.LANCZOS)
+    if s.get("logo_shadow"):
+        p = max(6, int(lim * 0.08))
+        base = Image.new("RGBA", (target_w + 2 * p, h + 2 * p), (0, 0, 0, 0))
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 170))
+        base.paste(sh, (p, p + p // 3), im.getchannel("A"))
+        base = base.filter(ImageFilter.GaussianBlur(p / 2.5))
+        base.alpha_composite(im, (p, p))
+        im = base
+    return np.array(im)
 
 
 _EMOJI_CACHE = {}
@@ -1477,6 +1467,22 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
                  for w in ws if not (s["remove_fillers"] and bare(w["w"]) in FILLERS)]
     total_dur = sum(b - a for a, b in ivs) if clip.get("segments") else remap(ce + 1, ivs)
     keywords = clip.get("keywords") or []
+    import montaje
+    s = dict(s)
+    base_dur = total_dur
+    cut, new_words, total_dur, tl, fulls, t_end_main = montaje.build(
+        cut, new_words, total_dur, s, work, name, log)
+    moved = montaje.move_pins(s, clip.get("timeline"), tl)
+    if cancelled():
+        raise Cancelled()
+    # los memes con pausa y el cierre no llevan B-roll, reacciones ni zoom encima
+    solid = [(a - 0.05, b + 0.05) for _, a, b in fulls]
+    if tl["intro"]:
+        solid.append((0, tl["intro"] + 0.3))
+    if s.get("layout") == "dos" and not s.get("cams") and OH > OW * 1.2:
+        # 2 pantallas: texto en la union y titulo pegado arriba, sin tapar las caras
+        s["cap_y"] = s.get("cap_y") or 0.5
+        s["title_y"] = s.get("title_y") or 0.055
     subs = f"{name}.ass"
     if s["captions"]:
         write_ass(os.path.join(work, subs), new_words, s, keywords, OW, OH)
@@ -1499,13 +1505,23 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
         else:
             layers += [(im, x, y, 0, 1e9) for im, x, y in meme.layers]
     if s["title_on"] and hook and meme is None:
-        img = render_title(hook, OW, s["brand_color"])
+        img = render_title(hook, OW, s["brand_color"], s.get("title_style") or "caja")
         ty = int(OH * (0.11 if OH > OW * 1.5 else 0.06))
+        if s.get("title_y"):
+            ty = int(min(max(0, OH * float(s["title_y"]) - img.shape[0] / 2), OH - img.shape[0]))
         t_end = s["title_secs"] if s["title_secs"] else 1e9
         layers.append((img, (OW - img.shape[1]) // 2, ty, 0, t_end))
+    op = overlay_path()
+    if s.get("overlay_on") and op:
+        from PIL import Image
+        layers.append((np.array(Image.open(op).convert("RGBA").resize((OW, OH), Image.LANCZOS)),
+                       0, 0, 0, 1e9))
     lp = logo_path()
     if s["logo_on"] and lp:
-        img = render_logo(lp, OW)
+        img = render_logo(lp, OW, s)
+        la = max(0.05, min(1.0, float(s.get("logo_alpha") or 1)))
+        if la < 1:
+            img[..., 3] = (img[..., 3] * la).astype(np.uint8)
         m = int(OW * 0.04)
         pos = s.get("logo_pos", "tr")
         lx = m if pos.endswith("l") else OW - img.shape[1] - m
@@ -1528,9 +1544,11 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
     bx0, by0, bx1, by1 = box
     mode, cam, fps, W, H = speaker_track(cut, box, (OW, OH), s["layout"],
                                          float(s.get("crop_x", 0.5)))
+    cams = montaje.Cameras(cut, box, s, t_end_main, mode, cam, fps, W, H, OW, OH, log)
     broll_plan, broll = [], []
     try:
-        broll_plan = extras.plan_broll(clip, new_words, total_dur, s, OW, OH, log, cancelled)
+        broll_plan = extras.plan_broll(clip, new_words, t_end_main, s, OW, OH, log, cancelled)
+        broll_plan = [x for x in broll_plan if not any(a < x[2] and x[1] < b for a, b in solid)]
         broll = [extras.BrollSource(p, a, b, OW, OH, fps) for p, a, b, _ in broll_plan]
     except Cancelled:
         raise
@@ -1540,8 +1558,8 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
     react_plan, reacts = [], []
     react_style = s.get("react_style") or "corte"
     try:
-        react_plan = reacciones.plan(clip, new_words, total_dur, s,
-                                     busy=[(a, b) for _, a, b, _ in broll_plan], log=log)
+        react_plan = reacciones.plan(clip, new_words, t_end_main, s,
+                                     busy=[(a, b) for _, a, b, _ in broll_plan] + solid, log=log)
         if react_plan:
             cut = reacciones.mix_audio(cut, react_plan, s, work, name)
             reacts = [reacciones.ReactSource(it, a, b, fps) for it, a, b, _ in react_plan]
@@ -1552,8 +1570,8 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
         react_plan, reacts = [], []
     fx_plan, fxs = [], []
     try:
-        fx_plan = memes.plan_fx(clip, new_words, total_dur, s,
-                                busy=[(a, b) for _, a, b, _ in broll_plan] +
+        fx_plan = memes.plan_fx(clip, new_words, t_end_main, s,
+                                busy=solid + [(a, b) for _, a, b, _ in broll_plan] +
                                      [(a, b) for _, a, b, _ in react_plan], log=log)
         if fx_plan:
             cut = memes.mix_sfx(cut, fx_plan, s, work, name)
@@ -1563,6 +1581,22 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
     except Exception as e:  # noqa: BLE001
         log(f"  Efectos omitidos: {str(e)[:150]}")
         fx_plan, fxs = [], []
+    zooms = montaje.plan_zooms(new_words, t_end_main, s, keywords,
+                               busy=[(a, b) for _, a, b, _ in broll_plan + react_plan] + solid)
+    zoomer = montaje.Zoomer(zooms)
+    cut = montaje.transition_sounds(cut, tl, zooms, s, work, name)
+    try:
+        cut = montaje.add_music(cut, s, work, name, total_dur, log)
+    except Exception as e:  # noqa: BLE001
+        log(f"  Música omitida: {str(e)[-150:]}")
+    full_src = [montaje.FullSource(it, a, b, fps, OW, OH) for it, a, b in fulls]
+    cover, cover_cfg, cover_img = clip.get("cover_file"), clip.get("cover"), None
+    if clip.get("cover") or s.get("cover_auto"):
+        try:
+            import portadas
+            cover, cover_cfg, cover_img = portadas.make(src, clip, s, folder)
+        except Exception as e:  # noqa: BLE001
+            log(f"  Portada omitida: {str(e)[:150]}")
     out = os.path.join(folder, f"{name}.mp4")
     vf = []
     # el filtro ass no acepta rutas con ':' de unidad -> copiar fuentes junto al .ass
@@ -1590,8 +1624,18 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
             if not ok:
                 break
             t = i / fps
-            cx = cam[min(i, len(cam) - 1)] if cam is not None else W / 2
-            img = compose_frame(frame[by0:by1, bx0:bx1], mode, cx, W, H, OW, OH)
+            solo = next((f_ for f_ in full_src if f_.t0 - 1e-3 <= t < f_.t1), None)
+            img = (solo.apply(None, t) if solo else
+                   cams.compose(frame[by0:by1, bx0:bx1], i))
+            if img is None:
+                img = np.zeros((OH, OW, 3), np.uint8)
+            if not solo:
+                if s.get("look") not in (None, "", "ninguno"):
+                    img = montaje.grade(img, s["look"])
+                if zooms:
+                    img = zoomer.apply(img, t)
+            if tl["intro"]:
+                img = montaje.intro_image(img, t, tl["intro"], s)
             if broll:
                 img = extras.apply_broll(img, broll, t)
             if fxs:
@@ -1601,13 +1645,15 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
             if meme is not None:
                 img = meme.wrap(img)
             for rgba, lx, ly, a, b in layers:
-                if a <= t < b:
+                if a <= t < b and t < t_end_main:
                     fade = min(1.0, (t - a) / 0.12) if b < 1e8 else 1.0
                     blend(img, rgba, lx, ly, fade)
             if s["progress"]:
                 pw = int(OW * min(1.0, t / max(total_dur, 0.1)))
                 img[OH - 12:OH, :pw] = bar_c
-            if i == int(total * 0.3):
+            if cover_img is not None and s.get("cover_first") and i < 3:
+                img = cover_img
+            if i == int(min(total, t_end_main * fps) * 0.3):
                 tw = 360
                 cv2.imwrite(thumb, cv2.resize(img, (tw, int(tw * OH / OW))))
             ff.stdin.write(img.tobytes())
@@ -1620,7 +1666,7 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
         pass
     finally:
         cap.release()
-        for b_ in broll + reacts:
+        for b_ in broll + reacts + full_src:
             b_.close()
         try:
             ff.stdin.close()
@@ -1648,7 +1694,13 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
                           for it, a, b, e in react_plan],
             "meme": meme.info() if meme is not None else None,
             "fx": [{"type": k, "t": round(a, 2), "sfx": sfx} for k, a, _, sfx in fx_plan],
-            "voiceover": vo_info}
+            "voiceover": vo_info,
+            "timeline": tl, "base_duration": round(base_dur, 2), "zooms": zooms,
+            "cams": cams.info(), "cover_file": cover, "cover": cover_cfg,
+            "captions_at": [{"t": round(ch[0]["s"], 2), "e": round(ch[-1]["e"], 2),
+                             "w": " ".join(x["w"] for x in ch)}
+                            for ch in chunk_words(new_words, 4)],
+            **({"overrides": {**(clip.get("overrides") or {}), **moved}} if moved else {})}
 
 
 # ============================================================== Premiere
@@ -1837,59 +1889,117 @@ def run_new(job):
         shutil.rmtree(os.path.join(project_dir(pid), "_tmp"), ignore_errors=True)
 
 
+def nearest_aspect(info):
+    r = (info["width"] or 16) / (info["height"] or 9)
+    return min(ASPECTS, key=lambda k: abs(ASPECTS[k][0] / ASPECTS[k][1] - r))
+
+
+def auto_count(seconds):
+    """Mas o menos un clip por cada 5 minutos de video."""
+    return max(3, min(20, int(round(seconds / 300)) + 1))
+
+
+def _part(opts, duration):
+    a = max(0.0, float(opts.get("desde") or 0))
+    b = float(opts.get("hasta") or 0) or duration
+    b = min(b, duration)
+    return (a, b) if b - a >= 5 else (0.0, duration)
+
+
 def run_analyze(job):
-    """Trabajo completo: descargar/leer, transcribir, elegir momentos y exportar."""
+    """Trabajo completo: descargar/leer, transcribir, elegir momentos y exportar.
+
+    opts["mode"]: clips (normal), subtitulos (video entero con subtitulos) o transcribir.
+    Con job["resume"] continua un proyecto que se quedo a medias (project["plan"])."""
     opts = job["opts"]
     folder = job["folder"]
+    mode = opts.get("mode") or "clips"
     log, stage = _logger(job), _stager(job)
     cancelled = lambda: job.get("cancel", False)  # noqa: E731
     project = {"id": job["id"], "title": job.get("title"), "created": job.get("created"),
                "opts": {k: v for k, v in opts.items()}, "clips": [], "status": "running"}
+    if job.get("resume") or job.get("again"):   # conservar lo que ya habia
+        old = load_project(job["id"])
+        project = {**old, "opts": dict(opts), "status": "running"}
+        project.pop("error", None)
+        job["clips"] = list(project.get("clips") or [])
     try:
         job["status"] = "running"
         src = job.get("source")
         if job.get("url"):
+            project["url"] = job["url"]
+            save_project(project)
             pdl = stage("Descargando", 0, 10)
             src, title = download_url(job["url"], folder, log, pdl, cancelled)
             job["title"] = project["title"] = title
         info = probe(src)
-        project.update(source_path=src, duration=info["duration"])
+        project.update(source_path=src, duration=info["duration"],
+                       has_video=bool(info["width"]))
         job["duration"] = info["duration"]
         save_project(project)
         log(f"Video: {os.path.basename(src)} ({fmt_time(info['duration'])})")
         if not info["audio"]:
             raise RuntimeError("El video no tiene audio.")
+        if mode != "transcribir" and not info["width"]:
+            raise RuntimeError("Ese archivo es solo audio. Para clips hace falta un video; "
+                               "puedes usarlo en «Transcribir».")
 
-        p = stage("Analizando audio", 10, 13)
         cache = os.path.join(folder, "transcripcion.json")
-        wav = os.path.join(folder, "_audio.wav")
-        audio = extract_audio(src, wav)
-        energy = energy_curve(audio)
-        np.save(os.path.join(folder, "energia.npy"), energy)
-        p(1)
-
-        p = stage("Transcribiendo", 13, 50)
-        if os.path.exists(cache):
+        efile = os.path.join(folder, "energia.npy")
+        if os.path.exists(cache) and os.path.exists(efile):
             with open(cache, encoding="utf-8") as f:
                 words = json.load(f)["words"]
-            log("Usando transcripción guardada.")
+            energy = np.load(efile)
+            log("Usando la transcripción guardada.")
         else:
+            p = stage("Analizando audio", 10, 13)
+            wav = os.path.join(folder, "_audio.wav")
+            audio = extract_audio(src, wav)
+            energy = energy_curve(audio)
+            np.save(efile, energy)
+            p(1)
+            p = stage("Transcribiendo", 13, 98 if mode == "transcribir" else 50)
             words, lang = transcribe(audio, opts.get("whisper", "medium"),
                                      opts.get("language") or None, log, p, cancelled)
             with open(cache, "w", encoding="utf-8") as f:
                 json.dump({"language": lang, "words": words}, f, ensure_ascii=False)
-        del audio
-        try:
-            os.remove(wav)
-        except OSError:
-            pass
+            del audio
+            try:
+                os.remove(wav)
+            except OSError:
+                pass
         orders = (opts.get("indicaciones") or "").strip()
-        if len(words) < 10 and not orders:
-            raise RuntimeError("No se detectó suficiente voz en el video. Master Clip "
-                               "necesita que alguien hable para encontrar momentos.")
         log(f"{len(words)} palabras transcritas.")
 
-        if orders:   # cortes pedidos por el usuario: no se elige nada solo
+        if mode == "transcribir":
+            if not words:
+                raise RuntimeError("No se detectó voz.")
+            import transcribir
+            project["transcript"] = True
+            project["chapters"] = transcribir.chapters_rules(words, info["duration"])
+            project["status"] = "done"
+            job.update(progress=100, stage="Terminado", status="done")
+            log("Transcripción lista.")
+            return
+        if len(words) < 10 and not orders and mode != "subtitulos":
+            raise RuntimeError("No se detectó suficiente voz en el video. Master Clip "
+                               "necesita que alguien hable para encontrar momentos.")
+
+        plan = project.pop("plan", None) if job.get("resume") else None
+        if plan:
+            log(f"Continúo donde quedó: faltan {len(plan)} clips.")
+        elif mode == "subtitulos":
+            a, b = _part(opts, info["duration"])
+            clip = new_clip("completo", [[a, b]], words, project.get("title") or "",
+                            kind="manual", overrides={
+                                "remove_silence": False, "remove_fillers": False,
+                                "title_on": False, "emojis": False, "broll": False,
+                                "reacts": False, "meme": "ninguno", "meme_fx": False,
+                                "intro": False, "zoom_auto": False, "layout": "auto",
+                                "captions": True, "aspect": nearest_aspect(info)})
+            clip["why"] = "Video completo con subtítulos."
+            plan = [clip]
+        elif orders:   # cortes pedidos por el usuario: no se elige nada solo
             import indicaciones
             stage("Leyendo tus indicaciones", 50, 52)
             r = indicaciones.resolve(orders, words, info["duration"], opts.get("reloj") or "",
@@ -1901,91 +2011,47 @@ def run_analyze(job):
                 raise RuntimeError("No pude sacar ningún corte de tus indicaciones. "
                                    + " ".join(r["warnings"][:3]))
             log(f"{len(r['clips'])} cortes según tus indicaciones. Exportando...")
-            new = [new_clip(f"corte_{k:02d}", c["segments"], words, c["title"],
-                            overrides=exact_overrides(c["overrides"], opts.get("exacto", True)))
-                   for k, c in enumerate(r["clips"], 1)]
-            for k, clip in enumerate(new):
-                pr = stage(f"Creando corte {k + 1} de {len(new)}", 52 + 48 * k / len(new),
-                           52 + 48 * (k + 1) / len(new))
-                clip.update(render_clip(src, clip, words, folder, settings_for(project, clip),
-                                        log, cancelled, pr))
-                clip["range"] = clip_range(clip)
-                project["clips"].append(clip)
-                job["clips"] = list(project["clips"])
-                save_project(project)
-                log(f"Listo {clip['name']}: {clip['final_duration']} s")
-            project["status"] = "done"
-            job.update(progress=100, stage="Terminado", status="done")
-            log("Todos los cortes están listos.")
-            return
-
-        p = stage("Buscando los mejores momentos", 50, 52)
-        n = int(opts.get("clips", 8))
-        topic = (opts.get("topic") or "").strip()
-        cands = pick_moments(words, energy, n, float(opts.get("min_len", 25)),
-                             float(opts.get("max_len", 75)), topic)
-        if topic:
-            log(f"Buscando momentos sobre: «{topic}»")
-        top_raw = max(c["raw"] for c in cands) if cands else 1
-        brand = load_brand()
-        for c in cands:
-            c["score"] = viral_score(c["raw"], top_raw)
-            c["why"] = explain(c["parts"])
-            c["title"] = make_title(c["hook_text"], c["text"])
-            c["hook"] = make_hook(c["title"])
-            c["description"] = c["title"]
-            c["keywords"] = auto_keywords(c["text"])
-            c["emojis"] = auto_emojis(c["keywords"])
-            c["hashtags"] = auto_hashtags(c["text"], brand.get("hashtags", ""))
-        model = ollama_model() if opts.get("use_ai", True) else None
-        if model:
-            stage("La IA está eligiendo y titulando", 52, 60)
-            cands = ai_enrich(cands[: n * 2], model, log, topic, cancelled)
-            for c in cands:
-                if "ai_score" in c:
-                    c["score"] = int(round(0.35 * c["score"] + 0.65 * max(c["ai_score"], 40)))
-                    if "IA: alto potencial" not in c["reasons"] and c["ai_score"] >= 80:
-                        c["reasons"] = ["IA: alto potencial"] + c["reasons"][:2]
-                if topic and c.get("relevance", 10) < 5:
-                    c["score"] -= 30
-                if brand.get("hashtags"):
-                    c["hashtags"] = auto_hashtags("", brand["hashtags"]) + [
-                        h for h in c.get("hashtags", [])][:5]
+            plan = [new_clip("corte", c["segments"], words, c["title"],
+                             overrides=exact_overrides(c["overrides"], opts.get("exacto", True)))
+                    for c in r["clips"]]
         else:
-            log("IA local no instalada: uso el análisis por reglas.")
-        cands.sort(key=lambda c: c["score"], reverse=True)
-        cands = cands[:n]
-        p(1)
-        log(f"{len(cands)} momentos elegidos. Exportando clips...")
+            plan = choose_clips(words, energy, info, opts, log, stage, cancelled)
+        used = {c["name"] for c in project["clips"]}
+        for clip in plan:   # nombres libres, por si el proyecto ya tenia clips
+            base = re.sub(r"_\d+$", "", clip["name"])
+            if clip["name"] in used or clip["name"] in ("corte", "clip"):
+                n = 1
+                while f"{base}_{n:02d}" in used:
+                    n += 1
+                clip["name"] = f"{base}_{n:02d}"
+            used.add(clip["name"])
 
-        for k, c in enumerate(cands):
-            name = f"clip_{k + 1:02d}"
-            clip = {"name": name, "title": c["title"], "hook": c["hook"],
-                    "description": c["description"], "hashtags": c["hashtags"],
-                    "keywords": c["keywords"], "emojis": c["emojis"],
-                    "score": max(1, min(99, c["score"])),
-                    "start": round(c["start"], 2), "end": round(c["end"], 2),
-                    "reasons": c["reasons"], "parts": c["parts"], "text": c["text"],
-                    "why": c.get("why", ""), "ai": "ai_score" in c,
-                    "overrides": {}}
-            clip["label"] = score_label(clip["score"])
-            lo, hi = 60 + 40 * k / len(cands), 60 + 40 * (k + 1) / len(cands)
-            pr = stage(f"Creando clip {k + 1} de {len(cands)}", lo, hi)
+        total = len(plan)
+        project["plan"] = list(plan)
+        save_project(project)
+        for k, clip in enumerate(plan):
+            lo, hi = 60 + 40 * k / total, 60 + 40 * (k + 1) / total
+            pr = stage(f"Creando clip {k + 1} de {total}", lo, hi)
             info2 = render_clip(src, clip, words, folder, settings_for(project, clip),
                                 log, cancelled, pr)
             clip.update(info2)
-            clip["range"] = f"{fmt_time(clip['start'])} - {fmt_time(clip['end'])}"
-            project["clips"].append(clip)
+            clip["range"] = clip_range(clip)
+            # recargar: el usuario pudo editar otro clip mientras tanto
+            fresh = load_project(job["id"])
+            project["clips"] = fresh.get("clips", []) + [clip]
+            project["title"] = fresh.get("title") or project["title"]
+            project["plan"] = plan[k + 1:]
             job["clips"] = list(project["clips"])
             save_project(project)
-            log(f"Listo {name}: {clip['score']} puntos, {info2['final_duration']} s")
+            log(f"Listo {clip['name']}: {info2['final_duration']} s")
+        project.pop("plan", None)
         project["status"] = "done"
         job.update(progress=100, stage="Terminado", status="done")
         log("Todos los clips están listos.")
     except Cancelled:
         project["status"] = job["status"] = "cancelled"
-        job["stage"] = "Cancelado"
-        log("Cancelado.")
+        job["stage"] = "Detenido"
+        log("Detenido. Puedes continuar cuando quieras desde Proyectos.")
     except Exception as e:  # noqa: BLE001
         project["status"] = job["status"] = "error"
         project["error"] = job["error"] = str(e)
@@ -1993,8 +2059,74 @@ def run_analyze(job):
         log("ERROR: " + str(e))
     finally:
         shutil.rmtree(os.path.join(folder, "_tmp"), ignore_errors=True)
-        if project.get("source_path"):
+        if project.get("source_path") or project.get("url"):
             save_project(project)
+
+
+def choose_clips(words, energy, info, opts, log, stage, cancelled):
+    """Elige y titula los mejores momentos. Devuelve la lista de clips por exportar."""
+    p = stage("Buscando los mejores momentos", 50, 52)
+    a, b = _part(opts, info["duration"])
+    if (a, b) != (0.0, info["duration"]):
+        words = [w for w in words if w["s"] >= a and w["e"] <= b]
+        log(f"Uso solo de {fmt_time(a)} a {fmt_time(b)}.")
+        if len(words) < 10:
+            raise RuntimeError("En esa parte del video casi no se habla.")
+    n = int(opts.get("clips") or 0) or auto_count(b - a)
+    topic = (opts.get("topic") or "").strip()
+    cands = pick_moments(words, energy, n, float(opts.get("min_len", 25)),
+                         float(opts.get("max_len", 75)), topic)
+    if topic:
+        log(f"Buscando momentos sobre: «{topic}»")
+    top_raw = max(c["raw"] for c in cands) if cands else 1
+    brand = load_brand()
+    for c in cands:
+        c["score"] = viral_score(c["raw"], top_raw)
+        c["why"] = explain(c["parts"])
+        c["title"] = make_title(c["hook_text"], c["text"])
+        c["hook"] = make_hook(c["title"])
+        c["description"] = c["title"]
+        c["keywords"] = auto_keywords(c["text"])
+        c["emojis"] = auto_emojis(c["keywords"])
+        c["hashtags"] = auto_hashtags(c["text"], brand.get("hashtags", ""))
+    import ia
+    model = ia.active() if opts.get("use_ai", True) else None
+    if model:
+        stage("La IA está eligiendo y titulando", 52, 60)
+        cands = ai_enrich(cands[: n * 2], model, log, topic, cancelled)
+        for c in cands:
+            if "ai_score" in c:
+                c["score"] = int(round(0.35 * c["score"] + 0.65 * max(c["ai_score"], 40)))
+                if "IA: alto potencial" not in c["reasons"] and c["ai_score"] >= 80:
+                    c["reasons"] = ["IA: alto potencial"] + c["reasons"][:2]
+            if topic and c.get("relevance", 10) < 5:
+                c["score"] -= 30
+            if brand.get("hashtags"):
+                c["hashtags"] = auto_hashtags("", brand["hashtags"]) + [
+                    h for h in c.get("hashtags", [])][:5]
+    else:
+        log("Sin IA activa: uso el análisis por reglas.")
+    cands.sort(key=lambda c: c["score"], reverse=True)
+    cands = cands[:n]
+    if opts.get("solo_virales"):
+        best = [c for c in cands if c["score"] >= 75] or cands[:1]
+        if len(best) < len(cands):
+            log(f"Solo virales: descarto {len(cands) - len(best)} momentos flojos.")
+        cands = best
+    p(1)
+    log(f"{len(cands)} momentos elegidos. Exportando clips...")
+    out = []
+    for k, c in enumerate(cands, 1):
+        clip = {"name": f"clip_{k:02d}", "title": c["title"], "hook": c["hook"],
+                "description": c["description"], "hashtags": c["hashtags"],
+                "keywords": c["keywords"], "emojis": c["emojis"],
+                "score": max(1, min(99, c["score"])),
+                "start": round(c["start"], 2), "end": round(c["end"], 2),
+                "reasons": c["reasons"], "parts": c["parts"], "text": c["text"],
+                "why": c.get("why", ""), "ai": "ai_score" in c, "overrides": {}}
+        clip["label"] = score_label(clip["score"])
+        out.append(clip)
+    return out
 
 
 def run_render(job):

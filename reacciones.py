@@ -121,7 +121,7 @@ def save_library(items):
 
 
 def item_path(item):
-    return os.path.join(REACT_DIR, item["file"])
+    return item.get("path") or os.path.join(REACT_DIR, item["file"])
 
 
 def scan_folders():

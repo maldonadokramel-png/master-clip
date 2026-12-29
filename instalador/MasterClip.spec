@@ -35,7 +35,8 @@ if IS_WIN:
                 if "nvblas" not in dll:
                     binaries.append((dll, f"nvidia/{sub}/bin"))
 
-hidden = ["engine", "extras", "reacciones", "memes", "resumen", "indicaciones", "yt_dlp_ejs", "deno"]
+hidden = ["engine", "extras", "reacciones", "memes", "resumen", "indicaciones",
+          "estilos", "ia", "montaje", "portadas", "publicar", "transcribir", "yt_dlp_ejs", "deno"]
 hidden += (["pystray._darwin", "webview", "webview.platforms.cocoa"] if IS_MAC
            else ["pystray._win32"])
 
@@ -88,7 +89,7 @@ if IS_MAC:
         name="Master Clip.app",
         icon=icon,
         bundle_identifier="app.masterclip",
-        version="2.2.0",
+        version="3.0.0",
         info_plist={
             "CFBundleDisplayName": "Master Clip",
             "LSUIElement": True,          # vive en la barra de menus, sin icono en el Dock
