@@ -66,6 +66,12 @@ DEFAULTS = {
     "broll": True,                       # B-roll automatico (si hay carpeta o Pexels)
     "vo_text": "", "vo_voice": "es_MX-claude-high", "vo_speed": 1.0,
     "vo_hook": False,                    # narrar el titulo gancho al inicio
+    # reacciones (videos de reaccion de la biblioteca)
+    "reacts": True, "react_style": "corte", "react_max": 2, "react_secs": 1.6,
+    "react_vol": 1.0, "react_seed": 0, "react_pins": [],
+    # memes: plantilla de texto + efectos con sonido
+    "meme": "ninguno", "meme_top": "", "meme_bottom": "",
+    "meme_fx": False, "meme_fx_max": 2, "meme_fx_pins": [], "meme_vol": 0.9,
 }
 
 
@@ -1286,6 +1292,13 @@ def compose_frame(frame, mode, cx, W, H, OW, OH):
 
 # ============================================================== render
 def clip_words(words_all, clip):
+    if clip.get("segments"):   # varios fragmentos: palabras de cada uno, en orden del relato
+        if clip.get("word_edits"):
+            return [dict(w) for w in clip["word_edits"]]
+        out = []
+        for a, b in clip["segments"]:
+            out += [dict(w) for w in words_all if w["s"] >= a - 0.01 and w["e"] <= b + 0.01]
+        return out
     cs, ce = clip["start"], clip["end"]
     ws = [dict(w) for w in words_all if w["s"] >= cs - 0.01 and w["e"] <= ce + 0.01]
     edits = clip.get("word_edits")
@@ -1351,6 +1364,33 @@ def keep_intervals(ws, cs, ce, remove_silence, remove_fillers, gap=0.45, pad=0.1
     return [[max(0.0, a), b] for a, b in ivs]
 
 
+def clip_intervals(ws, clip, s):
+    """Tramos a conservar, en el orden en que se ven en el clip."""
+    if not clip.get("segments"):
+        return keep_intervals(ws, clip["start"], clip["end"], s["remove_silence"],
+                              s["remove_fillers"])
+    ivs = []
+    for a, b in clip["segments"]:
+        sw = [w for w in ws if w["s"] >= a - 0.01 and w["e"] <= b + 0.01]
+        part = keep_intervals(sw, a, b, s["remove_silence"], s["remove_fillers"])
+        ivs.append([[max(x, a - 0.12), min(y, b + 0.12)] for x, y in part])
+    return ivs   # lista de listas: un grupo por fragmento
+
+
+def flat(ivs):
+    return [iv for g in ivs for iv in g] if ivs and isinstance(ivs[0][0], list) else ivs
+
+
+def remap_any(t, ivs):
+    """Como remap, pero los tramos pueden no estar en orden cronologico."""
+    off = 0.0
+    for a, b in ivs:
+        if a - 0.001 <= t <= b + 0.001:
+            return off + min(max(t - a, 0.0), b - a)
+        off += b - a
+    return off
+
+
 def remap(t, ivs):
     off = 0.0
     for a, b in ivs:
@@ -1367,25 +1407,55 @@ AUDIO_FX = ("highpass=f=70,afftdn=nf=-25,"
             "loudnorm=I=-14:TP=-1.5:LRA=11")
 
 
-def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
-    name = clip["name"]
-    OW, OH = ASPECTS.get(s["aspect"], ASPECTS["9:16"])
-    cs, ce = clip["start"], clip["end"]
-    ws = clip_words(words_all, clip)
-    ivs = keep_intervals(ws, cs, ce, s["remove_silence"], s["remove_fillers"])
+def _cut_part(src, ivs, out, afx):
     t0 = ivs[0][0]
     rel = [[a - t0, b - t0] for a, b in ivs]
     expr = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in rel)
-    work = os.path.join(folder, "_tmp")
-    os.makedirs(work, exist_ok=True)
-    cut = os.path.join(work, f"{name}_cut.mp4")
-    afx = ("," + AUDIO_FX) if s["audio_enhance"] else ""
     run([FFMPEG, "-y", "-ss", f"{t0:.3f}", "-i", src, "-t", f"{rel[-1][1] + 0.05:.3f}",
          "-filter_complex",
          f"[0:v]fps={OUT_FPS},select='{expr}',setpts=N/{OUT_FPS}/TB[v];"
          f"[0:a]aselect='{expr}',asetpts=N/SR/TB{afx}[a]",
          "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "ultrafast",
-         "-crf", "16", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", cut])
+         "-crf", "16", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", out])
+
+
+def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
+    name = clip["name"]
+    OW, OH = ASPECTS.get(s["aspect"], ASPECTS["9:16"])
+    cs, ce = clip["start"], clip["end"]
+    ws = clip_words(words_all, clip)
+    work = os.path.join(folder, "_tmp")
+    os.makedirs(work, exist_ok=True)
+    cut = os.path.join(work, f"{name}_cut.mp4")
+    afx = ("," + AUDIO_FX) if s["audio_enhance"] else ""
+    if clip.get("segments"):
+        groups = clip_intervals(ws, clip, s)
+        parts = []
+        for k, g in enumerate(groups):
+            part = os.path.join(work, f"{name}_part{k}.mp4")
+            _cut_part(src, g, part, "")
+            parts.append(part)
+            if cancelled():
+                raise Cancelled()
+        # unir los fragmentos (con un fundido de audio cortito para que no "pique")
+        inp, chain = [], ""
+        for k, part in enumerate(parts):
+            inp += ["-i", part]
+            d = sum(b - a for a, b in groups[k])
+            chain += (f"[{k}:a]afade=t=in:d=0.04,afade=t=out:st={max(0, d - 0.06):.3f}:d=0.06"
+                      f"[a{k}];")
+        chain += "".join(f"[{k}:v][a{k}]" for k in range(len(parts)))
+        chain += f"concat=n={len(parts)}:v=1:a=1[v][a0x]"
+        chain += f";[a0x]anull{afx}[a]"
+        run([FFMPEG, "-y", *inp, "-filter_complex", chain, "-map", "[v]", "-map", "[a]",
+             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-c:a", "aac",
+             "-b:a", "192k", "-ar", "48000", cut])
+        ivs = flat(groups)
+        rmap = remap_any
+    else:
+        ivs = keep_intervals(ws, cs, ce, s["remove_silence"], s["remove_fillers"])
+        _cut_part(src, ivs, cut, afx)
+        rmap = remap
     if cancelled():
         raise Cancelled()
 
@@ -1403,9 +1473,9 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
         except Exception as e:  # noqa: BLE001
             log(f"  No se pudo crear la voz en off: {str(e)[:150]}")
 
-    new_words = [{"w": w["w"], "s": remap(w["s"], ivs), "e": remap(w["e"], ivs)}
+    new_words = [{"w": w["w"], "s": rmap(w["s"], ivs), "e": rmap(w["e"], ivs)}
                  for w in ws if not (s["remove_fillers"] and bare(w["w"]) in FILLERS)]
-    total_dur = remap(ce + 1, ivs)
+    total_dur = sum(b - a for a, b in ivs) if clip.get("segments") else remap(ce + 1, ivs)
     keywords = clip.get("keywords") or []
     subs = f"{name}.ass"
     if s["captions"]:
@@ -1414,7 +1484,21 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
     # capas: titulo, logo, emojis
     layers = []  # (rgba, x, y, t0, t1)
     hook = (clip.get("hook") or "").strip()
-    if s["title_on"] and hook:
+    import memes
+    meme = None
+    if (s.get("meme") or "ninguno") in ("caja", "clasico", "etiqueta"):
+        top, bottom = s.get("meme_top") or "", s.get("meme_bottom") or ""
+        if not top.strip() and not bottom.strip():   # sin texto: proponer uno solo
+            sug, _ = memes.rule_suggestions(new_words, hook)
+            pick = next((x for x in sug if x["layout"] == s["meme"]), sug[0] if sug else None)
+            if pick:
+                top, bottom = pick["top"], pick["bottom"]
+        meme = memes.Layout(s["meme"], top, bottom, OW, OH)
+        if not meme.active:
+            meme = None
+        else:
+            layers += [(im, x, y, 0, 1e9) for im, x, y in meme.layers]
+    if s["title_on"] and hook and meme is None:
         img = render_title(hook, OW, s["brand_color"])
         ty = int(OH * (0.11 if OH > OW * 1.5 else 0.06))
         t_end = s["title_secs"] if s["title_secs"] else 1e9
@@ -1452,6 +1536,33 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
         raise
     except Exception as e:  # noqa: BLE001
         log(f"  B-roll omitido: {str(e)[:150]}")
+    import reacciones
+    react_plan, reacts = [], []
+    react_style = s.get("react_style") or "corte"
+    try:
+        react_plan = reacciones.plan(clip, new_words, total_dur, s,
+                                     busy=[(a, b) for _, a, b, _ in broll_plan], log=log)
+        if react_plan:
+            cut = reacciones.mix_audio(cut, react_plan, s, work, name)
+            reacts = [reacciones.ReactSource(it, a, b, fps) for it, a, b, _ in react_plan]
+    except Cancelled:
+        raise
+    except Exception as e:  # noqa: BLE001
+        log(f"  Reacciones omitidas: {str(e)[:150]}")
+        react_plan, reacts = [], []
+    fx_plan, fxs = [], []
+    try:
+        fx_plan = memes.plan_fx(clip, new_words, total_dur, s,
+                                busy=[(a, b) for _, a, b, _ in broll_plan] +
+                                     [(a, b) for _, a, b, _ in react_plan], log=log)
+        if fx_plan:
+            cut = memes.mix_sfx(cut, fx_plan, s, work, name)
+            fxs = [memes.FxState(*f) for f in fx_plan]
+    except Cancelled:
+        raise
+    except Exception as e:  # noqa: BLE001
+        log(f"  Efectos omitidos: {str(e)[:150]}")
+        fx_plan, fxs = [], []
     out = os.path.join(folder, f"{name}.mp4")
     vf = []
     # el filtro ass no acepta rutas con ':' de unidad -> copiar fuentes junto al .ass
@@ -1483,6 +1594,12 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
             img = compose_frame(frame[by0:by1, bx0:bx1], mode, cx, W, H, OW, OH)
             if broll:
                 img = extras.apply_broll(img, broll, t)
+            if fxs:
+                img = memes.apply_fx(img, fxs, t)
+            if reacts:
+                img = reacciones.apply(img, reacts, t, react_style, OW, OH)
+            if meme is not None:
+                img = meme.wrap(img)
             for rgba, lx, ly, a, b in layers:
                 if a <= t < b:
                     fade = min(1.0, (t - a) / 0.12) if b < 1e8 else 1.0
@@ -1503,7 +1620,7 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
         pass
     finally:
         cap.release()
-        for b_ in broll:
+        for b_ in broll + reacts:
             b_.close()
         try:
             ff.stdin.close()
@@ -1525,6 +1642,12 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
             "version": int(time.time()),
             "broll": [{"word": k, "t": round(a, 1), "file": os.path.basename(p)}
                       for p, a, _, k in broll_plan],
+            "reactions": [{"id": it["id"], "t": round(a, 2), "secs": round(b - a, 2),
+                           "emotion": e, "title": it.get("title", ""),
+                           "thumb": it.get("thumb", ""), "risk": it.get("risk", False)}
+                          for it, a, b, e in react_plan],
+            "meme": meme.info() if meme is not None else None,
+            "fx": [{"type": k, "t": round(a, 2), "sfx": sfx} for k, a, _, sfx in fx_plan],
             "voiceover": vo_info}
 
 
@@ -1541,8 +1664,8 @@ def export_premiere(project, clip, words_all, folder):
     ntsc = "TRUE" if abs(fps - tb) > 0.01 else "FALSE"
     OW, OH = ASPECTS.get(s["aspect"], ASPECTS["9:16"])
     ws = clip_words(words_all, clip)
-    ivs = keep_intervals(ws, clip["start"], clip["end"], s["remove_silence"],
-                         s["remove_fillers"])
+    ivs = flat(clip_intervals(ws, clip, s))
+    rmap = remap_any if clip.get("segments") else remap
     src_frames = int(info["duration"] * fps)
     fname = os.path.basename(src)
     url = "file://localhost/" + src.replace("\\", "/").replace(" ", "%20").lstrip("/")
@@ -1591,7 +1714,7 @@ def export_premiere(project, clip, words_all, folder):
     xml_path = os.path.join(folder, f"{base}_premiere.xml")
     with open(xml_path, "w", encoding="utf-8") as f:
         f.write(xml)
-    srt_words = [{"w": w["w"], "s": remap(w["s"], ivs), "e": remap(w["e"], ivs)}
+    srt_words = [{"w": w["w"], "s": rmap(w["s"], ivs), "e": rmap(w["e"], ivs)}
                  for w in ws if not (s["remove_fillers"] and bare(w["w"]) in FILLERS)]
     srt_path = os.path.join(folder, f"{base}.srt")
     write_srt(srt_path, srt_words)
@@ -1648,6 +1771,72 @@ def _stager(job):
     return stage
 
 
+def clip_range(clip):
+    if clip.get("segments"):
+        return " + ".join(f"{fmt_time(a)}-{fmt_time(b)}" for a, b in clip["segments"])
+    return f"{fmt_time(clip['start'])} - {fmt_time(clip['end'])}"
+
+
+def exact_overrides(ov, exact):
+    """Tiempos exactos: no quitar silencios, salvo que las indicaciones lo pidan."""
+    return {**({"remove_silence": False, "remove_fillers": False} if exact else {}), **ov}
+
+
+def new_clip(name, segs, words_all, title="", hook="", overrides=None, kind="manual", topic=""):
+    """Clip hecho a pedido (indicaciones o resumen), con uno o varios fragmentos."""
+    segs = [[round(float(a), 2), round(float(b), 2)] for a, b in segs]
+    clip = {"name": name, "kind": kind, "score": 0, "label": "", "reasons": [], "ai": False,
+            "start": min(a for a, _ in segs), "end": max(b for _, b in segs),
+            "overrides": dict(overrides or {})}
+    if len(segs) > 1:
+        clip["segments"] = segs
+    text = " ".join(w["w"] for w in clip_words(words_all, clip))
+    title = (title or "").strip() or (make_title(text[:90], text) if text else name)
+    clip.update(text=text, title=title[:200], hook=(hook or make_hook(title))[:120],
+                description=title[:200], keywords=auto_keywords(text),
+                hashtags=auto_hashtags(text, load_brand().get("hashtags", "")),
+                why=(f"Junta {len(segs)} momentos sobre «{topic}» en un solo relato."
+                     if kind == "story" else "Cortado según tus indicaciones."))
+    clip["emojis"] = auto_emojis(clip["keywords"])
+    return clip
+
+
+def run_new(job):
+    """Exporta clips nuevos (job["new"]) dentro de un proyecto que ya existe."""
+    log, stage = _logger(job), _stager(job)
+    cancelled = lambda: job.get("cancel", False)  # noqa: E731
+    pid = job["project"]
+    try:
+        job["status"] = "running"
+        words = load_words(pid)
+        done, new = 0, job["new"]
+        for k, clip in enumerate(new):
+            project = load_project(pid)
+            used = {c["name"] for c in project["clips"]}
+            base, n = clip["name"], 1
+            while f"{base}_{n:02d}" in used:
+                n += 1
+            clip["name"] = f"{base}_{n:02d}"
+            p = stage(f"Creando {k + 1} de {len(new)}: {clip['title'][:50]}",
+                      100 * k / len(new), 100 * (k + 1) / len(new))
+            clip.update(render_clip(project["source_path"], clip, words, project_dir(pid),
+                                    settings_for(project, clip), log, cancelled, p))
+            clip["range"] = clip_range(clip)
+            project = load_project(pid)
+            project["clips"].append(clip)
+            save_project(project)
+            done += 1
+        job.update(progress=100, stage="Terminado", status="done")
+        log(f"{done} clips listos.")
+    except Cancelled:
+        job.update(status="cancelled", stage="Cancelado")
+    except Exception as e:  # noqa: BLE001
+        job.update(status="error", stage="Error", error=str(e))
+        log("ERROR: " + str(e))
+    finally:
+        shutil.rmtree(os.path.join(project_dir(pid), "_tmp"), ignore_errors=True)
+
+
 def run_analyze(job):
     """Trabajo completo: descargar/leer, transcribir, elegir momentos y exportar."""
     opts = job["opts"]
@@ -1694,10 +1883,41 @@ def run_analyze(job):
             os.remove(wav)
         except OSError:
             pass
-        if len(words) < 10:
+        orders = (opts.get("indicaciones") or "").strip()
+        if len(words) < 10 and not orders:
             raise RuntimeError("No se detectó suficiente voz en el video. Master Clip "
                                "necesita que alguien hable para encontrar momentos.")
         log(f"{len(words)} palabras transcritas.")
+
+        if orders:   # cortes pedidos por el usuario: no se elige nada solo
+            import indicaciones
+            stage("Leyendo tus indicaciones", 50, 52)
+            r = indicaciones.resolve(orders, words, info["duration"], opts.get("reloj") or "",
+                                     bool(opts.get("unir")), energy)
+            for w in r["warnings"]:
+                log("⚠ " + w)
+            project["avisos"] = r["warnings"]
+            if not r["clips"]:
+                raise RuntimeError("No pude sacar ningún corte de tus indicaciones. "
+                                   + " ".join(r["warnings"][:3]))
+            log(f"{len(r['clips'])} cortes según tus indicaciones. Exportando...")
+            new = [new_clip(f"corte_{k:02d}", c["segments"], words, c["title"],
+                            overrides=exact_overrides(c["overrides"], opts.get("exacto", True)))
+                   for k, c in enumerate(r["clips"], 1)]
+            for k, clip in enumerate(new):
+                pr = stage(f"Creando corte {k + 1} de {len(new)}", 52 + 48 * k / len(new),
+                           52 + 48 * (k + 1) / len(new))
+                clip.update(render_clip(src, clip, words, folder, settings_for(project, clip),
+                                        log, cancelled, pr))
+                clip["range"] = clip_range(clip)
+                project["clips"].append(clip)
+                job["clips"] = list(project["clips"])
+                save_project(project)
+                log(f"Listo {clip['name']}: {clip['final_duration']} s")
+            project["status"] = "done"
+            job.update(progress=100, stage="Terminado", status="done")
+            log("Todos los cortes están listos.")
+            return
 
         p = stage("Buscando los mejores momentos", 50, 52)
         n = int(opts.get("clips", 8))
@@ -1794,7 +2014,7 @@ def run_render(job):
         project = load_project(pid)  # recargar por si cambio algo mientras tanto
         clip = next(c for c in project["clips"] if c["name"] == name)
         clip.update(info)
-        clip["range"] = f"{fmt_time(clip['start'])} - {fmt_time(clip['end'])}"
+        clip["range"] = clip_range(clip)
         save_project(project)
         job["clips"] = project["clips"]
         job.update(progress=100, stage="Terminado", status="done")

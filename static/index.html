@@ -36,6 +36,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:18p
   border:1px solid var(--line);border-radius:14px;padding:4px 6px 4px 16px}
 .topic span{color:var(--muted);font-size:14px;white-space:nowrap}
 .topic input{flex:1;min-width:0;background:none;border:0;outline:0;padding:9px 6px}
+[hidden]{display:none!important}
 .btn{border:0;border-radius:99px;padding:12px 20px;font-weight:700;cursor:pointer;white-space:nowrap;transition:transform .1s,opacity .2s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn:active{transform:scale(.97)}
 .btn.primary{background:var(--accent);color:var(--accent-ink)}
@@ -165,6 +166,56 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
 .ai-steps{display:flex;flex-direction:column;gap:10px;font-size:14px;color:#cfd3da}
 .ai-steps b{color:var(--text)}
 .small-note{font-size:12px;color:var(--muted)}
+/* reacciones */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.rcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.rthumb{position:relative;aspect-ratio:1/1;background:#000;cursor:pointer}
+.rthumb img,.rthumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rthumb video{opacity:0;transition:opacity .15s}.rthumb video.on{opacity:1}
+.rrisk{position:absolute;left:6px;top:6px;font-size:10px;background:rgba(0,0,0,.78);padding:3px 7px;border-radius:99px}
+.rdur{position:absolute;right:6px;bottom:6px;font-size:11px;background:rgba(0,0,0,.78);padding:2px 6px;border-radius:6px}
+.rbody{padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;flex:1}
+.rbody b{font-size:12px;line-height:1.3;max-height:2.6em;overflow:hidden;font-weight:600}
+.rbody .row{gap:6px;align-items:center;margin-top:auto}.rbody select{flex:1;min-width:0;padding:6px;font-size:12px}
+.rbody .x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px}
+.rpane{display:none}.rpane.on{display:flex;flex-direction:column;gap:14px}
+.trim{display:grid;grid-template-columns:minmax(220px,380px) 1fr;gap:20px}
+.trim-v{position:relative;background:#000;border-radius:14px;overflow:hidden;align-self:start}
+.trim-v video{width:100%;max-height:62vh;display:block}
+.trim-c{display:flex;flex-direction:column;gap:12px}
+.rpin{display:flex;gap:8px;align-items:center;background:var(--panel2);border-radius:10px;padding:6px 8px;flex-wrap:wrap}
+.rpin img{width:44px;height:44px;object-fit:cover;border-radius:8px;background:#000}
+.rpin select{flex:1;min-width:140px}
+.rpin input{width:74px}
+.rpin .x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px}
+.orders{max-width:780px;margin:10px auto 0;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.orders>summary{cursor:pointer;font-size:14px;color:var(--muted)}
+.orders[open]>summary{color:var(--text);margin-bottom:10px}
+.orders textarea,.cut textarea{width:100%}
+.oopts{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px}
+.oopts input[type=text]{width:110px}
+.ohelp{font-size:12px;color:var(--muted);margin-top:8px}.ohelp summary{cursor:pointer}
+.ohelp pre{white-space:pre-wrap;background:var(--panel2);border-radius:10px;padding:10px;margin:6px 0;font-size:12px;line-height:1.6}
+.oprev{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}
+.oprev .w{color:#ffb84d}
+.cut{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+.cut>.cv{position:sticky;top:0}.cut video{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9}
+@media(max-width:820px){.cut{grid-template-columns:minmax(0,1fr)}.cut>.cv{position:static}}
+.cclip{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.cclip .ch{display:flex;gap:8px;align-items:center}.cclip .ch input{flex:1;min-width:0}
+.srow{background:var(--panel2);border-radius:10px;padding:8px;font-size:13px}
+.srow .st{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.srow .st input{width:82px;padding:5px 7px}
+.srow .st button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 5px}
+.srow .st button:hover{color:var(--text)}
+.srow p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.4;max-height:4.2em;overflow:auto}
+.msug{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.msug button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;cursor:pointer;font-size:13px;line-height:1.35;white-space:pre-line}
+.msug button:hover{border-color:var(--accent)}
+.msug small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.keyhelp{background:var(--panel2);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;color:#cfd3da}
+.keyhelp ol{margin:6px 0 0;padding-left:20px}
+@media (max-width:760px){.trim{grid-template-columns:1fr}}
 @media (max-width:760px){.ed{grid-template-columns:1fr}.bar{border-radius:20px;flex-wrap:wrap}.bar input{flex-basis:100%}.bar .btn{flex:1}}
 </style>
 </head>
@@ -179,6 +230,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
       <span class="chip" id="chipGpu">Transcripción: <b>…</b></span>
       <span class="chip btnchip" id="chipAi" title="Activar o revisar la IA local">IA: <b>…</b></span>
       <span class="chip btnchip" id="chipVer" title="Buscar actualizaciones">v<b id="verTxt">…</b></span>
+      <button class="btn ghost small" id="reactBtn">😂 Reacciones</button>
       <button class="btn ghost small" id="brandBtn">🎨 Mi marca</button>
     </div>
   </header>
@@ -200,6 +252,22 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
       <input type="file" id="file" accept="video/*" multiple hidden>
     </div>
     <div class="topic"><span>🔎 Buscar momentos sobre</span><input id="topic" placeholder="(opcional) ej: presupuesto, el alcalde, la reforma…"></div>
+    <details class="orders" id="orders"><summary>📋 Pegar indicaciones con los cortes que quiero (opcional)</summary>
+        <textarea id="oText" rows="6" placeholder="Ej:&#10;Clip 1: 5:10 a 6:20 La reforma fiscal&#10;Clip 2: 12:00 a 12:30 + 15:05 a 15:40&#10;Desde que dice &quot;buenas tardes&quot; hasta que dice &quot;gracias&quot;"></textarea>
+        <div class="oopts"><label class="toggle"><input type="checkbox" id="oExact" checked> Respetar los tiempos exactos (no quitar silencios)</label>
+          <label class="toggle"><input type="checkbox" id="oJoin"> Unir todo en un solo clip</label>
+          <label>🕗 Si son horas del reloj en pantalla, el video empieza a las <input type="text" id="oClock" placeholder="8:00 am"></label></div>
+        <details class="ohelp"><summary>¿Cómo lo escribo? Ver ejemplos</summary><pre>Clip 1: 5:10 a 6:20  La reforma fiscal
+Clip 2: 12:00 - 12:30 + 15:05 - 15:40   (une dos partes)
+Del minuto 20 al 22, quita de 20:30 a 20:45
+30:00 por 45 segundos
+1:15:00 hasta el final
+Desde que dice "buenas tardes" hasta que dice "gracias"
+Resumir de 40:00 a 50:00 en 60 segundos
+Un clip de 60 segundos donde hablan de la reforma
+Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítulos», «horizontal» o «une todo en un solo clip».</details>
+        <div class="oprev" id="oPrev"></div>
+    </details>
     <div class="hint">Puedes poner varios videos a la vez: se procesan uno tras otro y te avisa cuando estén. Funciona mejor con podcasts, entrevistas, radio, TV y streams.</div>
 
     <details class="settings">
@@ -236,6 +304,12 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
           <label class="toggle"><input type="checkbox" id="broll" checked> B-roll automático</label>
           <label class="toggle"><input type="checkbox" id="vo_hook"> Narrar el título con voz IA</label>
           <select id="vo_voice" style="margin-top:6px"></select></div>
+        <div class="field"><label class="l">Reacciones</label>
+          <label class="toggle"><input type="checkbox" id="reacts" checked> Poner reacciones de mi biblioteca</label>
+          <select id="react_style" style="margin-top:6px"><option value="corte">Corte completo</option><option value="ventana">Ventanita encima</option><option value="dividida">Pantalla dividida</option></select></div>
+        <div class="field"><label class="l">Memes</label>
+          <select id="meme"><option value="ninguno">Sin meme</option><option value="caja">Caja blanca arriba</option><option value="clasico">Clásico (arriba y abajo)</option><option value="etiqueta">Cartel arriba</option></select>
+          <label class="toggle"><input type="checkbox" id="meme_fx"> Efectos (zoom, temblor, sonidos…)</label></div>
       </div>
     </details>
   </section>
@@ -250,7 +324,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
 
   <section id="results" hidden>
     <div class="sec-title"><div><h2 id="resTitle">Tus clips</h2><div class="sub" id="resSub"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary small" id="kitBtn">📦 Kit para redes</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary small" id="ordBtn">📋 Cortes con indicaciones</button>
+      <button class="btn primary small" id="storyBtn">🧵 Resumen con hilo</button><button class="btn ghost small" id="kitBtn">📦 Kit para redes</button>
       <button class="btn ghost small" id="openFolder">📂 Abrir carpeta</button></div></div>
     <div class="clips" id="clips"></div>
   </section>
@@ -274,9 +349,12 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
           <div class="tabs" id="edTabs">
             <span class="tab on" data-p="trim">✂️ Recorte</span><span class="tab" data-p="text">💬 Subtítulos</span>
             <span class="tab" data-p="frame">🎯 Encuadre</span><span class="tab" data-p="look">🎨 Estilo</span>
-            <span class="tab" data-p="voice">🎙️ Voz y B-roll</span><span class="tab" data-p="post">📣 Publicar</span></div>
+            <span class="tab" data-p="voice">🎙️ Voz y B-roll</span><span class="tab" data-p="react">😂 Reacciones</span><span class="tab" data-p="meme">🤣 Meme</span><span class="tab" data-p="post">📣 Publicar</span></div>
 
           <div class="pane on" data-p="trim">
+            <div id="edSegBox" hidden><div class="small-note">Este clip une varias partes del video. Cambia los tiempos, el orden, o quita partes.</div>
+              <div id="edSegs" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div></div>
+            <div id="edTrimBox" style="display:contents">
             <div class="row">
               <div class="field"><label class="l">Inicio (s)</label><input type="number" step="0.1" id="edStart"></div>
               <div class="nudge"><button data-n="start,-1">−1s</button><button data-n="start,-0.2">−.2</button><button data-n="start,0.2">+.2</button><button data-n="start,1">+1s</button></div>
@@ -289,7 +367,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
               <label><input type="radio" name="clickset" value="end"><span>Clic en palabra = fin</span></label></div>
             <div class="sub" id="edDur"></div>
             <div class="words" id="edWords"></div>
-          </div>
+          </div></div>
 
           <div class="pane" data-p="text">
             <div class="field"><label class="l">Texto de los subtítulos (corrige palabras; los tiempos se ajustan solos)</label><textarea id="edText" rows="9"></textarea></div>
@@ -348,6 +426,45 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
             <div class="small-note" id="edBrollInfo"></div>
           </div>
 
+          <div class="pane" data-p="react">
+            <label class="toggle"><input type="checkbox" data-o="reacts"> Reacciones en este clip</label>
+            <div class="field"><label class="l">Cómo se ven</label>
+              <div class="seg" id="edRStyle">
+                <label><input type="radio" name="rstyle" value="corte"><span>🎬 Corte completo</span></label>
+                <label><input type="radio" name="rstyle" value="ventana"><span>🪟 Ventanita encima</span></label>
+                <label><input type="radio" name="rstyle" value="dividida"><span>⬓ Pantalla dividida</span></label></div></div>
+            <div class="row">
+              <div class="field"><label class="l">Cuántas (automáticas)</label><select id="edRMax"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+              <div class="field"><label class="l">Duración: <span id="edRSecsOut">1.6</span> s</label><input type="range" id="edRSecs" min="0.8" max="4" step="0.1"></div>
+              <div class="field"><label class="l">Volumen reacción: <span id="edRVolOut">100</span>%</label><input type="range" id="edRVol" min="0" max="1.5" step="0.05"></div>
+            </div>
+            <div class="small-note" id="edRNote"></div>
+            <div style="display:flex;flex-direction:column;gap:6px" id="edRList"></div>
+            <div class="row"><button class="btn ghost small" id="edRAdd">➕ Agregar reacción en el segundo actual</button>
+              <button class="btn ghost small" id="edRAuto">🎲 Que elija otras sola</button>
+              <button class="btn ghost small" id="edRLib">📚 Abrir mi biblioteca</button></div>
+          </div>
+
+          <div class="pane" data-p="meme">
+            <div class="field"><label class="l">Plantilla de meme</label>
+              <div class="seg" id="edMLay"></div></div>
+            <div class="field"><label class="l" id="edMTopL">Texto de arriba (Enter = otra línea)</label>
+              <textarea id="edMTop" rows="3" maxlength="160" placeholder="Cuando…  /  POV: …  /  Nadie: …"></textarea></div>
+            <div class="field" id="edMBotW"><label class="l">Texto de abajo</label><input type="text" id="edMBot" maxlength="60"></div>
+            <div class="row" style="align-items:center"><button class="btn ghost small" id="edMSug">✨ Sugerir textos en dominicano</button>
+              <span class="small-note" id="edMNote"></span></div>
+            <div class="msug" id="edMList"></div>
+            <hr style="border:0;border-top:1px solid var(--line);width:100%">
+            <label class="toggle"><input type="checkbox" data-o="meme_fx"> Efectos automáticos cuando se dice algo fuerte</label>
+            <div class="small-note" id="edFxNote"></div>
+            <div style="display:flex;flex-direction:column;gap:6px" id="edFxList"></div>
+            <div class="row" style="align-items:center"><select id="edFxType" style="max-width:220px"></select>
+              <button class="btn ghost small" id="edFxAdd">➕ Agregar efecto en el segundo actual</button>
+              <button class="btn ghost small" id="edSndOpen">📂 Mis sonidos</button></div>
+            <div class="field"><label class="l">Volumen de los sonidos: <span id="edMVolOut">90</span>%</label><input type="range" id="edMVol" min="0" max="1.5" step="0.05"></div>
+            <audio id="edSnd" hidden></audio>
+          </div>
+
           <div class="pane" data-p="post">
             <div class="field"><label class="l">Título para publicar</label><input type="text" id="edPTitle"></div>
             <div class="field"><label class="l">Descripción</label><textarea id="edDesc" rows="3"></textarea></div>
@@ -404,7 +521,117 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:40px 0}
   </div>
 </div>
 
+<!-- Reacciones -->
+<div class="modal" id="reactModal">
+  <div class="sheet">
+    <div class="sheet-h"><h3>😂 Reacciones</h3><button class="close" data-close>✕</button></div>
+    <div class="sheet-b">
+      <div id="rMain">
+        <div class="tabs" id="rTabs">
+          <span class="tab on" data-r="lib">📚 Mi biblioteca <span id="rCount"></span></span>
+          <span class="tab" data-r="web">🌐 Buscar en internet</span>
+          <span class="tab" data-r="link">🔗 Enlace o archivo</span>
+          <span class="tab" data-r="cfg">⚙️ Ajustes</span></div>
+
+        <div class="rpane on" data-r="lib">
+          <div class="row" style="align-items:center"><div class="seg" id="rFilter"></div>
+            <button class="btn ghost small" id="rOpenDir" style="margin-left:auto">📂 Abrir carpeta</button></div>
+          <div class="rgrid" id="rLib"></div>
+        </div>
+
+        <div class="rpane" data-r="web">
+          <div class="row">
+            <div class="field" style="flex:3;min-width:200px"><label class="l">¿Qué reacción buscas?</label><input type="text" id="rQ" placeholder="ej: diache, se calentó, jajaja, ¿y eso?…"></div>
+            <div class="field"><label class="l">Emoción</label><select id="rQEmo"></select></div>
+            <button class="btn primary" id="rSearch">🔎 Buscar</button></div>
+          <div class="row" style="align-items:center;gap:16px">
+            <label class="toggle"><input type="checkbox" id="rDom" checked> 🇩🇴 Dominicanas</label>
+            <label class="toggle"><input type="checkbox" class="rsrc" value="youtube" checked> YouTube</label>
+            <label class="toggle"><input type="checkbox" class="rsrc" value="giphy" checked> Giphy</label>
+            <label class="toggle"><input type="checkbox" class="rsrc" value="pexels" checked> Pexels</label></div>
+          <div class="small-note">🟢 = sin derechos de autor · 🟠 = puede tener dueño (tú decides si la publicas). Clic en una para recortarla y guardarla.</div>
+          <div class="small-note" id="rNotes"></div>
+          <div class="rgrid" id="rResults"></div>
+        </div>
+
+        <div class="rpane" data-r="link">
+          <div class="small-note">Pega el enlace de un video de <b>TikTok, Instagram, YouTube, Facebook o X</b>. Master Clip lo baja y tú marcas el segundo exacto de la reacción.</div>
+          <div class="row">
+            <div class="field" style="flex:3;min-width:220px"><label class="l">Enlace</label><input type="text" id="rUrl" placeholder="https://www.tiktok.com/@…/video/…"></div>
+            <div class="field" style="max-width:170px"><label class="l">Si es largo, empieza cerca de</label><input type="text" id="rFrom" placeholder="ej: 1:25 (opcional)"></div>
+            <button class="btn primary" id="rFetch">⬇ Traer video</button></div>
+          <div class="row" style="align-items:center"><button class="btn ghost small" id="rUpPick">⬆ Subir un video o GIF del ordenador</button>
+            <input type="file" id="rUpFile" accept="video/*,image/gif" hidden><span class="small-note" id="rLinkNote"></span></div>
+        </div>
+
+        <div class="rpane" data-r="cfg">
+          <div class="field"><label class="l">Clave de Giphy (gratis) para buscar GIFs de reacción</label>
+            <div class="row"><div class="field"><input type="text" id="rGiphy" placeholder="Pega aquí tu clave de Giphy"></div><button class="btn primary small" id="rGiphySave">Guardar</button></div></div>
+          <div class="keyhelp">Cómo sacar la clave (2 minutos, gratis):<ol>
+            <li>Entra en <b>developers.giphy.com</b> y crea una cuenta.</li>
+            <li>Pulsa <b>Create an API Key</b>, elige <b>API</b> y ponle cualquier nombre (ej: Master Clip).</li>
+            <li>Copia la clave y pégala arriba.</li></ol></div>
+          <div class="keyhelp">YouTube y los enlaces de TikTok, Instagram, Facebook o X <b>no necesitan clave</b>. Para Pexels (videos sin derechos) la clave va en 🎨 Mi marca.</div>
+          <div class="small-note" id="rCfgNote"></div>
+        </div>
+      </div>
+
+      <div class="trim" id="rTrim" hidden>
+        <div class="trim-v"><video id="rTv" controls playsinline></video>
+          <div class="busy" id="rTBusy"><b id="rTBusyT">Bajando el video…</b><div class="track" style="width:80%"><div class="fill" id="rTFill"></div></div></div></div>
+        <div class="trim-c">
+          <h3 style="margin:0" id="rTTitle">Recortar reacción</h3>
+          <div class="small-note">Reproduce el video y marca dónde empieza y dónde termina la reacción. Lo ideal: de 1 a 3 segundos.</div>
+          <div class="row"><div class="field"><label class="l">Inicio (s)</label><input type="number" step="0.1" min="0" id="rTs"></div>
+            <button class="btn ghost small" id="rTsSet">⏱ Inicio aquí</button></div>
+          <div class="row"><div class="field"><label class="l">Fin (s)</label><input type="number" step="0.1" min="0" id="rTe"></div>
+            <button class="btn ghost small" id="rTeSet">⏱ Fin aquí</button></div>
+          <div class="row" style="align-items:center"><button class="btn ghost small" id="rTPlay">▶ Ver solo la reacción</button><span class="sub" id="rTDur"></span></div>
+          <div class="field"><label class="l">Emoción</label><div class="seg" id="rTEmo"></div></div>
+          <div class="field"><label class="l">Nombre</label><input type="text" id="rTName" maxlength="60"></div>
+          <div class="small-note" id="rTRisk"></div>
+          <div class="row"><button class="btn ghost" id="rTCancel">← Volver</button><button class="btn primary" id="rTSave">💾 Guardar en mi biblioteca</button></div>
+          <div class="small-note" id="rTNote"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- IA local -->
+<div class="modal" id="cutModal">
+  <div class="sheet">
+    <div class="sheet-h"><h3 id="cTitle"></h3><button class="close" data-close>✕</button></div>
+    <div class="sheet-b"><div class="cut">
+      <div class="cv"><video id="cVid" controls playsinline preload="metadata"></video>
+        <div class="small-note" id="cVidNote">Pulsa ▶ en una parte para verla en el video original.</div></div>
+      <div>
+        <div id="cOrd"><textarea id="cText" rows="6" placeholder="Ej:&#10;Clip 1: 5:10 a 6:20 La reforma fiscal&#10;Clip 2: 12:00 a 12:30 + 15:05 a 15:40&#10;Desde que dice &quot;buenas tardes&quot; hasta que dice &quot;gracias&quot;"></textarea>
+        <div class="oopts"><label class="toggle"><input type="checkbox" id="cExact" checked> Respetar los tiempos exactos (no quitar silencios)</label>
+          <label class="toggle"><input type="checkbox" id="cJoin"> Unir todo en un solo clip</label>
+          <label>🕗 Si son horas del reloj en pantalla, el video empieza a las <input type="text" id="cClock" placeholder="8:00 am"></label></div>
+        <details class="ohelp"><summary>¿Cómo lo escribo? Ver ejemplos</summary><pre>Clip 1: 5:10 a 6:20  La reforma fiscal
+Clip 2: 12:00 - 12:30 + 15:05 - 15:40   (une dos partes)
+Del minuto 20 al 22, quita de 20:30 a 20:45
+30:00 por 45 segundos
+1:15:00 hasta el final
+Desde que dice "buenas tardes" hasta que dice "gracias"
+Resumir de 40:00 a 50:00 en 60 segundos
+Un clip de 60 segundos donde hablan de la reforma
+Sin pausas ni aire</pre>Cada línea es un clip. También entiende «sin subtítulos», «horizontal» o «une todo en un solo clip».</details>
+          <div style="margin-top:10px"><button class="btn primary small" id="cRead">Leer indicaciones</button></div></div>
+        <div id="cStory">
+          <div class="field"><label class="l">¿Sobre qué tema?</label><input type="text" id="cTopic" maxlength="80" placeholder="ej: la reforma, el alcalde, presupuesto"></div>
+          <div class="row" style="align-items:center;margin-top:8px"><select id="cLen" style="max-width:190px"><option value="45">Unos 45 segundos</option><option value="60">Unos 60 segundos</option><option value="75" selected>Unos 75 segundos</option><option value="90">Unos 90 segundos</option><option value="120">Unos 2 minutos</option></select>
+            <button class="btn primary small" id="cBuild">Armar resumen</button></div></div>
+        <div class="oprev" id="cWarn"></div>
+        <div id="cList"></div>
+        <div id="cProg" hidden style="margin-top:12px"><div class="small-note" id="cStage"></div><div class="track"><div class="fill" id="cFill"></div></div></div>
+        <div style="margin-top:12px"><button class="btn primary" id="cGo" hidden></button></div>
+      </div></div></div>
+  </div>
+</div>
+
 <div class="modal" id="aiModal">
   <div class="sheet narrow">
     <div class="sheet-h"><h3>🧠 IA local (gratis, en tu ordenador)</h3><button class="close" data-close>✕</button></div>
@@ -446,10 +673,10 @@ $("#clearFile").onclick=()=>{setFile(null);$("#file").value=""};
 ["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("#bar").classList.remove("drag")}));
 document.addEventListener("drop",e=>{if(e.dataTransfer.files.length)setFile(e.dataTransfer.files)});
 $("#url").addEventListener("keydown",e=>{if(e.key==="Enter")$("#go").click()});
-const CHECKS=["captions","upper","emojis","title_on","logo_on","progress","remove_silence","remove_fillers","audio_enhance","use_ai","broll","vo_hook"];
+const CHECKS=["captions","upper","emojis","title_on","logo_on","progress","remove_silence","remove_fillers","audio_enhance","use_ai","broll","vo_hook","reacts","meme_fx"];
 function opts(){const [a,b]=$("#len").value.split(",");const o={clips:+$("#n").value,min_len:+a,max_len:+b,language:$("#lang").value,
   whisper:$("#whisper").value,aspect:$("#aspect").value,style:$("#style").value,color,kw_color:kwColor,topic:$("#topic").value.trim(),
-  vo_voice:$("#vo_voice").value};
+  vo_voice:$("#vo_voice").value,react_style:$("#react_style").value,meme:$("#meme").value};
   CHECKS.forEach(k=>o[k]=$("#"+k).checked);return o}
 function uploadFile(f,label){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST","/api/upload");
   x.setRequestHeader("X-Filename",encodeURIComponent(f.name));
@@ -457,11 +684,17 @@ function uploadFile(f,label){return new Promise((res,rej)=>{const x=new XMLHttpR
   x.onload=()=>x.status==200?res(JSON.parse(x.responseText)):rej(x.responseText);x.onerror=rej;x.send(f)})}
 function splitLinks(t){const n=(t.match(/https?:\/\//g)||[]).length;return n>1?t.split(/\s+(?=https?:\/\/)/).map(s=>s.trim()).filter(Boolean):[t]}
 $("#go").onclick=async()=>{const url=$("#url").value.trim();if(!files.length&&!url){$("#url").focus();return}
-  $("#go").disabled=true;$("#results").hidden=true;const o=opts();const ids=[];
+  const o=opts();const ids=[];
+  if($("#oText").value.trim()){const r=await readOrders();
+    const bad=!r||!r.clips.length?"No encontré ningún corte en tus indicaciones. Corrígelas o borra el texto para que elija solo."
+      :(files.length>1||splitLinks(url).length>1)?"Las indicaciones son para un solo video a la vez.":"";
+    if(bad){$("#orders").open=true;$("#oPrev").insertAdjacentHTML("afterbegin",`<div class="w"><b>${bad}</b></div>`);$("#oText").focus();return}
+    Object.assign(o,{indicaciones:$("#oText").value.trim(),reloj:$("#oClock").value.trim(),unir:$("#oJoin").checked,exacto:$("#oExact").checked})}
+  $("#go").disabled=true;$("#results").hidden=true;
   try{if(files.length){for(const [i,f] of files.entries()){const up=await uploadFile(f,files.length>1?`video ${i+1} de ${files.length}`:"video");
         ids.push((await post("/api/jobs",{project:up.project,title:up.title,opts:o})).id)}}
     else for(const u of splitLinks(url))ids.push((await post("/api/jobs",{url:u,opts:o})).id);
-    current=ids[0];setFile(null);$("#file").value="";$("#url").value="";$("#go").disabled=false;poll();loadProjects()}
+    current=ids[0];setFile(null);$("#file").value="";$("#url").value="";$("#oText").value="";$("#oPrev").innerHTML="";$("#orders").open=false;$("#go").disabled=false;poll();loadProjects()}
   catch(e){showProgress({stage:"Error",progress:0,log:[],error:"No se pudo empezar. Revisa el enlace o la ruta."});$("#go").disabled=false}};
 $("#cancel").onclick=()=>current&&post(`/api/jobs/${encodeURIComponent(current)}/cancel`);
 $("#openFolder").onclick=()=>current&&post(`/api/open/${current}`);
@@ -489,18 +722,18 @@ function notify(msg){document.title=msg+" · Master Clip";setTimeout(()=>documen
 function postText(c){return `${c.title}\n\n${c.description||""}\n\n${(c.hashtags||[]).join(" ")}`.trim()}
 function renderClips(p){PROJECT=p;$("#results").hidden=false;$("#resTitle").textContent=p.title||"Tus clips";
   $("#resSub").textContent=`${p.clips.length} clips${p.duration?" · video original de "+fmt(p.duration):""} · ordenados por puntuación`;
-  $("#clips").innerHTML=p.clips.slice().sort((a,b)=>b.score-a.score).map(c=>{const ar=(c.aspect||"9:16").replace(":","/");return `
+  $("#clips").innerHTML=p.clips.slice().sort((a,b)=>(b.kind?1:0)-(a.kind?1:0)||b.score-a.score).map(c=>{const ar=(c.aspect||"9:16").replace(":","/");return `
    <div class="card" data-name="${c.name}">
     <div class="vid" style="aspect-ratio:${ar}" data-src="/media/${p.id}/${c.file}?v=${c.version||0}">
       <img src="/media/${p.id}/${c.thumb}?v=${c.version||0}" alt="" loading="lazy">
       <div class="play"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></i></div>
-      <div class="score"><b style="color:${scoreColor(c.score)}">${c.score}</b><small>VIRALIDAD</small>${c.label?`<small class="lb">${esc(c.label)}</small>`:""}</div>
+      <div class="score">${c.kind?`<b>${c.kind==="story"?"🧵":"📋"}</b><small>${c.kind==="story"?"RESUMEN":"A PEDIDO"}</small>`:`<b style="color:${scoreColor(c.score)}">${c.score}</b><small>VIRALIDAD</small>`}${c.label?`<small class="lb">${esc(c.label)}</small>`:""}</div>
       <div class="dur">${fmt(c.final_duration)}</div></div>
     <div class="body"><h4>${esc(c.title)}</h4>
       ${c.why?`<div class="why">${c.ai?"🧠 ":""}${esc(c.why)}</div>`:""}
       ${partsHtml(c.parts)}
       <div class="meta">Del original ${esc(c.range)} · ${c.layout==="crop"?"sigue a quien habla":c.layout==="fit"?"completo con fondo":"escalado"}</div>
-      <div class="badges">${(c.broll||[]).length?`<span class="badge">🎞️ B-roll: ${esc(c.broll.map(b=>b.word).join(", "))}</span>`:""}${c.voiceover?`<span class="badge">🎙️ Voz en off</span>`:""}</div>
+      <div class="badges">${(c.broll||[]).length?`<span class="badge">🎞️ B-roll: ${esc(c.broll.map(b=>b.word).join(", "))}</span>`:""}${c.voiceover?`<span class="badge">🎙️ Voz en off</span>`:""}${(c.reactions||[]).length?`<span class="badge">😂 ${c.reactions.length} reacci${c.reactions.length>1?"ones":"ón"}${c.reactions.some(r=>r.risk)?" 🟠":""}</span>`:""}${c.meme?`<span class="badge">🤣 Meme</span>`:""}${(c.fx||[]).length?`<span class="badge">💥 ${c.fx.length} efecto${c.fx.length>1?"s":""}</span>`:""}</div>
       <div class="hash">${esc((c.hashtags||[]).join(" "))}</div>
       <div class="actions">
         <button class="btn primary" data-edit="${c.name}">✏️ Editar</button>
@@ -537,7 +770,7 @@ async function loadProjects(){const list=await api("/api/projects");const box=$(
 
 // ---------------- editor
 const modal=id=>$(id).classList.add("open");
-$$("[data-close]").forEach(b=>b.onclick=()=>{b.closest(".modal").classList.remove("open");$("#edVideo").pause()});
+$$("[data-close]").forEach(b=>b.onclick=()=>{b.closest(".modal").classList.remove("open");$("#edVideo").pause();$("#rTv").pause();$("#cVid").pause()});
 $$("#edTabs .tab").forEach(t=>t.onclick=()=>{$$("#edTabs .tab").forEach(x=>x.classList.toggle("on",x===t));
   $$(".pane").forEach(p=>p.classList.toggle("on",p.dataset.p===t.dataset.p));if(t.dataset.p==="frame")drawWin()});
 let WORDS=[];
@@ -574,7 +807,10 @@ async function openEditor(name,tab="trim"){const p=await api(`/api/projects/${PR
   $("#edSpeed").value=s.vo_speed||1;$("#edSpeedOut").textContent=(+(s.vo_speed||1)).toFixed(2);
   $("#edBrollInfo").textContent=(CLIP.broll||[]).length?"Usado en este clip: "+CLIP.broll.map(b=>`«${b.word}» (${b.file}) en el segundo ${b.t}`).join(" · ")
     :"Pon fotos o videos con el nombre del tema en tu carpeta de B-roll (🎨 Mi marca) o añade una clave gratuita de Pexels.";
-  loadSocial();
+  loadSocial();fillReactPane(s);fillMemePane(s);
+  const multi=!!(CLIP.segments&&CLIP.segments.length);$("#edSegBox").hidden=!multi;$("#edTrimBox").style.display=multi?"none":"contents";
+  EDIT.segs=multi?CLIP.segments.map(([start,end])=>({start,end})):null;
+  if(multi){await loadAllWords(p.id);const d=()=>segRows($("#edSegs"),EDIT.segs,d,s=>playSrc($("#edVideo"),p.id,s));d()}
   swatches($("#edSwColor"),COLORS,s.color,c=>EDIT.ov.color=c);swatches($("#edSwKw"),COLORS,s.kw_color,c=>EDIT.ov.kw_color=c);
   const t=await api(`/api/projects/${p.id}/clips/${name}/text`);$("#edText").value=t.text;EDIT.text0=t.text;
   WORDS=await api(`/api/projects/${p.id}/words?from=${CLIP.start-30}&to=${CLIP.end+30}`);drawWords();
@@ -605,8 +841,16 @@ $("#edSave").onclick=async()=>{const ov={...EDIT.ov,aspect:$("#edAspect").value,
     layout:($("#edLayout input:checked")||{}).value||"auto",crop_x:+$("#edX").value,title_secs:+$("#edTitleSecs").value,
     vo_text:$("#edVo").value.trim(),vo_voice:$("#edVoice").value,vo_speed:+$("#edSpeed").value};
   $$("[data-o]").forEach(i=>ov[i.dataset.o]=i.checked);
+  ov.react_style=($("#edRStyle input:checked")||{}).value||"corte";ov.react_max=+$("#edRMax").value;
+  ov.react_secs=+$("#edRSecs").value;ov.react_vol=+$("#edRVol").value;
+  if(EDIT.pinsDirty){ov.react_pins=EDIT.autoAgain?[]:EDIT.pins.map(p=>({id:p.id,t:+p.t,secs:+(p.secs||ov.react_secs)}));ov.react_seed=EDIT.seed||0;
+    if(!EDIT.autoAgain&&!EDIT.pins.length)ov.reacts=false;}
+  ov.meme=($("#edMLay input:checked")||{}).value||"ninguno";ov.meme_top=$("#edMTop").value.trim();ov.meme_bottom=$("#edMBot").value.trim();
+  ov.meme_vol=+$("#edMVol").value;
+  if(EDIT.fxDirty){ov.meme_fx_pins=EDIT.fx.map(f=>({type:f.type,t:+f.t,sfx:f.sfx}));if(!EDIT.fx.length)ov.meme_fx=false}
   const body={start:+$("#edStart").value,end:+$("#edEnd").value,hook:$("#edHook").value,title:$("#edPTitle").value,
     description:$("#edDesc").value,hashtags:$("#edTags").value,keywords:$("#edKw").value,overrides:ov};
+  if(EDIT.segs)body.segments=EDIT.segs;
   if($("#edText").value.trim()!==EDIT.text0.trim())body.text=$("#edText").value;
   $("#edSave").disabled=true;$("#edBusy").classList.add("on");$("#edFill").style.width="0%";
   try{const r=await post(`/api/projects/${PROJECT.id}/clips/${CLIP.name}`,body);await waitRender(r.job)}
@@ -651,8 +895,234 @@ $("#bSave").onclick=async()=>{if(!await saveBrand(true))return;$("#brandModal").
 
 function applyDefaults(b){$("#aspect").value=b.aspect;$("#style").value=b.style;color=b.color;kwColor=b.kw_color;
   swatches($("#swColor"),COLORS,color,c=>color=c);swatches($("#swKw"),COLORS,kwColor,c=>kwColor=c);
-  if(b.vo_voice)$("#vo_voice").value=b.vo_voice;
+  if(b.vo_voice)$("#vo_voice").value=b.vo_voice;if(b.react_style)$("#react_style").value=b.react_style;if(b.meme)$("#meme").value=b.meme;
   CHECKS.forEach(k=>{if(k in b)$("#"+k).checked=!!b[k]})}
+
+// ---------------- reacciones
+let RLIB={items:[],emotions:{}},RFILTER="",RT=null,rTimer=null;
+const riskTag=r=>r?'<span class="rrisk" title="Puede tener derechos de autor">🟠</span>':'<span class="rrisk" title="Sin derechos de autor">🟢</span>';
+const EMO_ORDER=["sorpresa","risa","duda","negacion","enojo","celebra","triste"];
+async function loadReact(){RLIB=await api("/api/reacciones");
+  const emos=Object.entries(RLIB.emotions).sort((a,b)=>EMO_ORDER.indexOf(a[0])-EMO_ORDER.indexOf(b[0]));
+  RLIB.emotions=Object.fromEntries(emos);
+  $("#rCount").textContent=RLIB.items.length?`(${RLIB.items.length})`:"";
+  $("#rFilter").innerHTML=[["","Todas"],...emos].map(([k,n])=>{const c=k?RLIB.items.filter(i=>i.emotion===k).length:RLIB.items.length;
+    return `<label><input type="radio" name="rf" value="${k}" ${k===RFILTER?"checked":""}><span>${esc(n)} ${c}</span></label>`}).join("");
+  $$("#rFilter input").forEach(i=>i.onchange=()=>{RFILTER=i.value;drawLib()});
+  $("#rQEmo").innerHTML='<option value="">(cualquiera)</option>'+emos.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
+  $("#rTEmo").innerHTML=emos.map(([k,n],i)=>`<label><input type="radio" name="rte" value="${k}" ${i===0?"checked":""}><span>${esc(n)}</span></label>`).join("");
+  $("#rGiphy").value=RLIB.giphy_key||"";drawLib();return RLIB}
+function hoverPlay(root){$$(root+" .rthumb").forEach(t=>{const v=t.querySelector("video");if(!v)return;
+  t.onmouseenter=()=>{if(!v.src)v.src=v.dataset.src;v.currentTime=0;v.play().then(()=>v.classList.add("on")).catch(()=>{})};
+  t.onmouseleave=()=>{v.pause();v.classList.remove("on")}})}
+function drawLib(){const list=RLIB.items.filter(i=>!RFILTER||i.emotion===RFILTER).slice().reverse();
+  const emoOpts=sel=>Object.entries(RLIB.emotions).map(([k,n])=>`<option value="${k}" ${k===sel?"selected":""}>${esc(n)}</option>`).join("");
+  $("#rLib").innerHTML=list.length?list.map(i=>`<div class="rcard"><div class="rthumb" title="Pasa el ratón para verla">
+      ${i.thumb?`<img src="/reacciones/${i.thumb}" alt="" loading="lazy">`:""}<video muted loop playsinline preload="none" data-src="/reacciones/${i.file}"></video>
+      ${riskTag(i.risk)}<span class="rdur">${(i.dur||0).toFixed(1)}s${i.audio?" 🔊":""}</span></div>
+    <div class="rbody"><b>${esc(i.title)}</b><div class="meta">${esc(RLIB.sources[i.source]||i.source)}</div>
+      <div class="row"><select data-remo="${i.id}">${emoOpts(i.emotion)}</select><button class="x" data-rdel="${i.id}" title="Borrar">🗑</button></div></div></div>`).join("")
+    :`<div class="empty" style="grid-column:1/-1">Aún no hay reacciones${RFILTER?" de este tipo":""}. Búscalas en <b>🌐 Buscar en internet</b>, pega un enlace, o suelta videos en la carpeta.</div>`;
+  hoverPlay("#rLib");
+  $$("[data-remo]").forEach(s=>s.onchange=async()=>{await post(`/api/reacciones/item/${s.dataset.remo}`,{emotion:s.value});loadReact()});
+  $$("[data-rdel]").forEach(b=>b.onclick=async()=>{if(!confirm("¿Borrar esta reacción?"))return;
+    await api(`/api/reacciones/item/${b.dataset.rdel}`,{method:"DELETE"});loadReact()})}
+function rTab(name){$$("#rTabs .tab").forEach(x=>x.classList.toggle("on",x.dataset.r===name));
+  $$(".rpane").forEach(p=>p.classList.toggle("on",p.dataset.r===name))}
+$$("#rTabs .tab").forEach(t=>t.onclick=()=>rTab(t.dataset.r));
+async function openReact(tab){modal("#reactModal");$("#rMain").hidden=false;$("#rTrim").hidden=true;await loadReact();
+  rTab(tab||(RLIB.items.length?"lib":"web"))}
+$("#reactBtn").onclick=()=>openReact();
+$("#rOpenDir").onclick=()=>post("/api/reacciones/abrir");
+$("#rGiphySave").onclick=async()=>{await post("/api/reacciones/clave",{giphy_key:$("#rGiphy").value.trim()});$("#rCfgNote").textContent="✅ Clave guardada";await loadReact()};
+$("#rQEmo").onchange=()=>{const k=$("#rQEmo").value;if(k&&!$("#rQ").value.trim())$("#rQ").placeholder=RLIB.suggest[k]};
+$("#rQ").addEventListener("keydown",e=>{if(e.key==="Enter")$("#rSearch").click()});
+$("#rSearch").onclick=async()=>{const b=$("#rSearch");const q=$("#rQ").value.trim()||RLIB.suggest[$("#rQEmo").value]||"";
+  if(!q){$("#rQ").focus();return}
+  b.disabled=true;b.textContent="Buscando…";$("#rResults").innerHTML='<div class="empty" style="grid-column:1/-1">Buscando reacciones…</div>';$("#rNotes").textContent="";
+  try{const r=await post("/api/reacciones/buscar",{q,emotion:$("#rQEmo").value,dominicano:$("#rDom").checked,sources:$$(".rsrc:checked").map(x=>x.value)});
+    $("#rNotes").textContent=r.notes.join(" · ");SEARCH=r.results;
+    $("#rResults").innerHTML=r.results.length?r.results.map((x,i)=>`<div class="rcard"><div class="rthumb" data-pick="${i}" title="Usar esta">
+        <img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">${x.preview?`<video muted loop playsinline preload="none" data-src="${esc(x.preview)}"></video>`:""}
+        ${riskTag(x.risk)}${x.dur?`<span class="rdur">${fmt(x.dur)}</span>`:""}</div>
+      <div class="rbody"><b>${esc(x.title)}</b><div class="meta">${esc(RLIB.sources[x.source]||x.source)}</div>
+        <div class="row"><button class="btn primary small" data-pick="${i}" style="flex:1">✂️ Usar</button></div></div></div>`).join("")
+      :'<div class="empty" style="grid-column:1/-1">No salió nada. Prueba otras palabras o quita "Dominicanas".</div>';
+    hoverPlay("#rResults");$$("#rResults [data-pick]").forEach(el=>el.onclick=()=>{const x=SEARCH[+el.dataset.pick];
+      startTrim({url:x.url,source:x.source,title:x.title,risk:x.risk,emotion:$("#rQEmo").value})})}
+  catch{$("#rResults").innerHTML='<div class="empty" style="grid-column:1/-1">No se pudo buscar. ¿Hay internet?</div>'}
+  b.disabled=false;b.textContent="🔎 Buscar"};
+let SEARCH=[];
+const toSecs=t=>{t=String(t||"").trim();if(!t)return 0;return t.split(":").reduce((a,b)=>a*60+(+b||0),0)};
+$("#rFetch").onclick=()=>{const url=$("#rUrl").value.trim();if(!/^https?:\/\//.test(url)){$("#rUrl").focus();$("#rLinkNote").textContent="Pega un enlace que empiece con https://";return}
+  startTrim({url,start:toSecs($("#rFrom").value)})};
+$("#rUrl").addEventListener("keydown",e=>{if(e.key==="Enter")$("#rFetch").click()});
+$("#rUpPick").onclick=()=>$("#rUpFile").click();
+$("#rUpFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;showTrim({title:f.name.replace(/\.[^.]+$/,""),source:"subido",risk:false});
+  $("#rTBusyT").textContent="Preparando el video…";
+  try{const r=await fetch("/api/reacciones/subir",{method:"POST",headers:{"X-Filename":encodeURIComponent(f.name)},body:f});const j=await r.json();
+    if(!r.ok)throw j;trimReady(j)}catch(err){$("#rTBusyT").textContent=err.error||"No se pudo leer ese archivo"}
+  e.target.value=""};
+function showTrim(info){RT={...info};$("#rMain").hidden=true;$("#rTrim").hidden=false;$("#rTv").removeAttribute("src");$("#rTv").load();
+  $("#rTBusy").classList.add("on");$("#rTFill").style.width="0%";$("#rTBusyT").textContent="Bajando el video…";
+  $("#rTTitle").textContent="Recortar · "+(info.title||"reacción");$("#rTName").value=info.title||"";$("#rTNote").textContent="";
+  $("#rTRisk").innerHTML=info.risk?"🟠 Este video puede tener dueño. Puedes usarlo, pero la red social podría reclamar o silenciar el clip.":"🟢 Sin derechos de autor.";
+  if(info.emotion)$$("#rTEmo input").forEach(i=>i.checked=i.value===info.emotion)}
+async function startTrim(info){showTrim(info);clearTimeout(rTimer);
+  try{const r=await post("/api/reacciones/traer",info);pollTrim(r.job)}catch(e){$("#rTBusyT").textContent="No se pudo empezar la descarga"}}
+async function pollTrim(jid){const j=await api(`/api/reacciones/jobs/${jid}`);$("#rTFill").style.width=(j.progress||0)+"%";$("#rTBusyT").textContent=j.msg||"Bajando…";
+  if(j.status==="running"){rTimer=setTimeout(()=>pollTrim(jid),700);return}
+  if(j.status==="error"){$("#rTBusyT").innerHTML=esc(j.msg)+'<br><br><button class="btn ghost small" onclick="document.getElementById(\'rTCancel\').click()">← Volver</button>';return}
+  RT.source=j.source;RT.url=j.url;RT.risk=j.risk;if(!$("#rTName").value&&j.title)$("#rTName").value=j.title;trimReady(j)}
+function trimReady(j){RT.raw=j.raw;RT.dur=j.dur;$("#rTBusy").classList.remove("on");const v=$("#rTv");v.src=`/reacciones-raw/${j.raw}`;
+  $("#rTs").value=0;$("#rTe").value=Math.min(j.dur,2.5).toFixed(1);rDur();if(!$("#rTName").value)$("#rTName").value=j.title||""}
+function rDur(){const d=(+$("#rTe").value)-(+$("#rTs").value);$("#rTDur").textContent=d>0?`Dura ${d.toFixed(1)} s`:"El fin debe ir después del inicio"}
+["#rTs","#rTe"].forEach(s=>$(s).oninput=rDur);
+$("#rTsSet").onclick=()=>{$("#rTs").value=$("#rTv").currentTime.toFixed(2);if(+$("#rTe").value<=+$("#rTs").value)$("#rTe").value=Math.min(RT.dur||1e9,+$("#rTs").value+2).toFixed(2);rDur()};
+$("#rTeSet").onclick=()=>{$("#rTe").value=$("#rTv").currentTime.toFixed(2);rDur()};
+let rStop=null;
+$("#rTPlay").onclick=()=>{const v=$("#rTv"),a=+$("#rTs").value,b=+$("#rTe").value;v.currentTime=a;v.play();clearInterval(rStop);
+  rStop=setInterval(()=>{if(v.currentTime>=b||v.paused){v.pause();clearInterval(rStop)}},40)};
+$("#rTCancel").onclick=()=>{clearTimeout(rTimer);$("#rTv").pause();$("#rTrim").hidden=true;$("#rMain").hidden=false};
+$("#rTSave").onclick=async()=>{const emo=($("#rTEmo input:checked")||{}).value;const b=$("#rTSave");
+  if(!RT||!RT.raw){$("#rTNote").textContent="Espera a que termine de bajar.";return}
+  b.disabled=true;b.textContent="Guardando…";
+  try{const it=await post("/api/reacciones/guardar",{raw:RT.raw,start:+$("#rTs").value,end:+$("#rTe").value,emotion:emo,
+      title:$("#rTName").value.trim(),source:RT.source,url:RT.url||"",risk:RT.risk});
+    $("#rTv").pause();RFILTER=it.emotion;await loadReact();$("#rTrim").hidden=true;$("#rMain").hidden=false;rTab("lib")}
+  catch(e){let m="No se pudo guardar";try{m=(await e.json()).error||m}catch{}$("#rTNote").textContent=m}
+  b.disabled=false;b.textContent="💾 Guardar en mi biblioteca"};
+
+// reacciones dentro del editor de un clip
+function rItem(id){return RLIB.items.find(i=>i.id===id)}
+function drawPins(){const pins=EDIT.pins;const groups=Object.entries(RLIB.emotions).map(([k,n])=>{const its=RLIB.items.filter(i=>i.emotion===k);
+    return its.length?`<optgroup label="${esc(n)}">${its.map(i=>`<option value="${i.id}">${esc(i.title)}</option>`).join("")}</optgroup>`:""}).join("");
+  $("#edRNote").textContent=!RLIB.items.length?"Tu biblioteca está vacía: abre 📚 Mi biblioteca y busca reacciones en internet."
+    :pins.length?(EDIT.pinsDirty?"Se exportará con estas reacciones:":"Reacciones puestas en este clip (segundo del clip ya editado):"):"Este clip no tiene reacciones. Agrega una o pulsa 🎲.";
+  $("#edRList").innerHTML=pins.map((p,k)=>{const it=rItem(p.id);return `<div class="rpin">${it&&it.thumb?`<img src="/reacciones/${it.thumb}" alt="">`:"<img alt=''>"}
+    <select data-pk="${k}">${groups.replace(`value="${p.id}"`,`value="${p.id}" selected`)}</select>
+    <span class="sub">en</span><input type="number" step="0.1" min="0" value="${(+p.t).toFixed(1)}" data-pt="${k}"><span class="sub">s</span>
+    ${it&&it.risk?"🟠":""}<button class="x" data-px="${k}" title="Quitar">✕</button></div>`}).join("");
+  $$("[data-pk]").forEach(s=>s.onchange=()=>{EDIT.pins[+s.dataset.pk].id=s.value;EDIT.pinsDirty=true;drawPins()});
+  $$("[data-pt]").forEach(s=>s.onchange=()=>{EDIT.pins[+s.dataset.pt].t=+s.value;EDIT.pinsDirty=true});
+  $$("[data-px]").forEach(b=>b.onclick=()=>{EDIT.pins.splice(+b.dataset.px,1);EDIT.pinsDirty=true;drawPins()})}
+async function fillReactPane(s){await loadReact().catch(()=>{});
+  $$("#edRStyle input").forEach(i=>i.checked=i.value===(s.react_style||"corte"));
+  $("#edRMax").value=String(s.react_max||2);$("#edRSecs").value=s.react_secs||1.6;$("#edRSecsOut").textContent=(+(s.react_secs||1.6)).toFixed(1);
+  $("#edRVol").value=s.react_vol??1;$("#edRVolOut").textContent=Math.round((s.react_vol??1)*100);
+  EDIT.pins=(s.react_pins&&s.react_pins.length?s.react_pins:(CLIP.reactions||[])).map(p=>({id:p.id,t:p.t,secs:p.secs}));
+  EDIT.pinsDirty=false;EDIT.seed=s.react_seed||0;drawPins()}
+$("#edRSecs").oninput=e=>$("#edRSecsOut").textContent=(+e.target.value).toFixed(1);
+$("#edRVol").oninput=e=>$("#edRVolOut").textContent=Math.round(e.target.value*100);
+$("#edRAdd").onclick=()=>{if(!RLIB.items.length){openReact("web");return}
+  const t=$("#edVideo").currentTime||0;const last=EDIT.pins.length?EDIT.pins[EDIT.pins.length-1].id:null;
+  const pick=RLIB.items.filter(i=>i.id!==last);const it=(pick.length?pick:RLIB.items)[Math.floor(Math.random()*(pick.length||RLIB.items.length))];
+  EDIT.pins.push({id:it.id,t:+t.toFixed(1),secs:+$("#edRSecs").value});EDIT.pins.sort((a,b)=>a.t-b.t);EDIT.pinsDirty=true;
+  $$("[data-o=reacts]").forEach(i=>i.checked=true);drawPins()};
+$("#edRAuto").onclick=()=>{EDIT.pins=[];EDIT.pinsDirty=true;EDIT.seed=(EDIT.seed||0)+1;EDIT.autoAgain=true;
+  $$("[data-o=reacts]").forEach(i=>i.checked=true);drawPins();$("#edRNote").textContent="🎲 Al guardar, Master Clip elegirá otras reacciones automáticamente."};
+$("#edRLib").onclick=()=>openReact("lib");
+
+// ---------------- cortes con indicaciones y resumen con hilo
+const tc=s=>{s=Math.max(0,Math.round(s*10)/10);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=(s%60).toFixed(1).replace(/\.0$/,"");
+  return (h?h+":"+String(m).padStart(2,"0"):m)+":"+(+x<10?"0":"")+x};
+const untc=t=>{const p=String(t).trim().replace(",",".").split(":").map(Number);return p.length>3||p.some(isNaN)?NaN:p.reduce((a,b)=>a*60+b,0)};
+const errText=async e=>{try{return (await e.json()).error||"Algo falló."}catch{return "Algo falló."}};
+const orderBody=(p,project)=>({text:$(`#${p}Text`).value,reloj:$(`#${p}Clock`).value.trim(),unir:$(`#${p}Join`).checked,project});
+const warnHtml=w=>w.map(x=>`<div class="w">⚠ ${esc(x)}</div>`).join("");
+async function readOrders(){if(!$("#oText").value.trim()){$("#oPrev").innerHTML="";return null}
+  const r=await post("/api/indicaciones",orderBody("o"));
+  $("#oPrev").innerHTML=(r.clips.length?`<b>Entendí ${r.clips.length} clip${r.clips.length>1?"s":""}:</b>`:"")+r.clips.map((c,i)=>
+    `<div>${i+1}. ${c.title?`<b>${esc(c.title)}</b> · `:""}${[...c.segments.map(([a,b])=>`${tc(a)} a ${tc(b)}`),...c.pending.map(esc)].join(" + ")}${c.segments.length&&!c.pending.length?` <span class="sub">(${Math.round(c.duration)} s)</span>`:""}</div>`).join("")
+    +warnHtml(r.warnings)+(r.clips.length?`<div class="sub">Con indicaciones no se usan el tema, el número ni la duración de los clips.</div>`:"");return r}
+let oTimer;["#oText","#oClock"].forEach(q=>$(q).addEventListener("input",()=>{clearTimeout(oTimer);oTimer=setTimeout(()=>readOrders().catch(()=>{}),400)}));
+$("#oJoin").onchange=()=>readOrders();
+
+let ALLW={id:null,w:[]},CUT={kind:"manual",topic:"",clips:[]};
+async function loadAllWords(pid){if(ALLW.id!==pid)ALLW={id:pid,w:await api(`/api/projects/${pid}/words`)}}
+const segText=s=>ALLW.w.filter(w=>w.s>=s.start-0.01&&w.e<=s.end+0.01).map(w=>w.w).join(" ");
+function playSrc(v,pid,s){const u=`/api/projects/${pid}/fuente`;const go=()=>{v.currentTime=s.start;v.play().catch(()=>{})};
+  v.ontimeupdate=()=>{if(v.src.endsWith("/fuente")&&v.currentTime>=s.end&&v.currentTime<s.end+1){v.pause();v.ontimeupdate=null}};
+  if(!v.src.endsWith(u)){v.src=u;v.onloadedmetadata=()=>{v.onloadedmetadata=null;go()}}else go()}
+function segRows(el,list,redraw,play){el.innerHTML=list.map((s,i)=>`<div class="srow"><div class="st"><button data-a="play" data-i="${i}" title="Ver esta parte">▶</button>
+    ${s.role_name?`<b>${esc(s.role_name)}</b>`:`<b>Parte ${i+1}</b>`}<input type="text" data-k="start" data-i="${i}" value="${tc(s.start)}" aria-label="Inicio"> a <input type="text" data-k="end" data-i="${i}" value="${tc(s.end)}" aria-label="Fin">
+    <span class="sub">${Math.round(s.end-s.start)} s</span>${list.length>1?`<button data-a="up" data-i="${i}" title="Subir">↑</button><button data-a="down" data-i="${i}" title="Bajar">↓</button><button data-a="del" data-i="${i}" title="Quitar">✕</button>`:""}</div>
+    <p>${esc(segText(s))||"(sin voz)"}</p></div>`).join("");
+  el.querySelectorAll("input").forEach(n=>n.onchange=()=>{const s=list[+n.dataset.i],v=untc(n.value);
+    if(!isNaN(v)&&(n.dataset.k==="start"?v<s.end-0.3:v>s.start+0.3))s[n.dataset.k]=v;redraw()});
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,a=b.dataset.a;if(a==="play")return play(list[i]);
+    if(a==="del")list.splice(i,1);else{const j=i+(a==="up"?-1:1);if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]]}redraw()})}
+function drawCut(){$("#cList").innerHTML=CUT.clips.map((c,i)=>`<div class="cclip"><div class="ch"><b>${i+1}</b><input type="text" data-ct="${i}" maxlength="200" value="${esc(c.title||"").replace(/"/g,"&quot;")}" placeholder="Título (opcional)">
+    <span class="sub">${Math.round(c.segments.reduce((t,s)=>t+s.end-s.start,0))} s</span><button class="btn ghost small" data-cx="${i}">Quitar</button></div><div data-cs="${i}" style="display:flex;flex-direction:column;gap:6px"></div></div>`).join("");
+  $$("[data-cs]").forEach(el=>segRows(el,CUT.clips[+el.dataset.cs].segments,drawCut,s=>playSrc($("#cVid"),PROJECT.id,s)));
+  $$("[data-ct]").forEach(n=>n.oninput=()=>CUT.clips[+n.dataset.ct].title=n.value);
+  $$("[data-cx]").forEach(b=>b.onclick=()=>{CUT.clips.splice(+b.dataset.cx,1);drawCut()});
+  const n=CUT.clips.length;$("#cGo").hidden=!n;$("#cGo").textContent=n>1?`Exportar ${n} clips`:"Exportar clip"}
+async function openCut(kind){if(!PROJECT)return;const same=CUT.pid===PROJECT.id&&CUT.kind===kind;
+  if(!same){CUT={kind,topic:"",clips:[],pid:PROJECT.id};$("#cWarn").innerHTML="";drawCut()}
+  $("#cTitle").textContent=kind==="story"?"🧵 Resumen con hilo":"📋 Cortes con indicaciones";$("#cOrd").hidden=kind==="story";$("#cStory").hidden=kind!=="story";
+  $("#cVid").src=`/api/projects/${PROJECT.id}/fuente`;$("#cVid").onerror=()=>$("#cVidNote").textContent="No puedo mostrar el video original aquí (se movió, o el formato no se ve en el navegador).";
+  $("#cVidNote").textContent="Pulsa ▶ en una parte para verla en el video original.";modal("#cutModal");await loadAllWords(PROJECT.id);if(same)drawCut()}
+$("#ordBtn").onclick=()=>openCut("manual");$("#storyBtn").onclick=()=>openCut("story");
+$("#cRead").onclick=async()=>{const b=$("#cRead");b.disabled=true;
+  try{const r=await post("/api/indicaciones",orderBody("c",PROJECT.id));CUT.clips=r.clips.map(c=>({...c,segments:c.segments.map(([start,end])=>({start,end}))}));
+    $("#cWarn").innerHTML=warnHtml([...r.warnings,...r.clips.flatMap(c=>c.notes)])||(r.clips.length?"":'<div class="w">Pega tus indicaciones primero.</div>');drawCut()}
+  catch(e){$("#cWarn").innerHTML=warnHtml([await errText(e)])}b.disabled=false};
+$("#cBuild").onclick=async()=>{const b=$("#cBuild"),topic=$("#cTopic").value.trim();b.disabled=true;
+  try{const r=await post(`/api/projects/${PROJECT.id}/resumen`,{topic,target:+$("#cLen").value});CUT.topic=topic;
+    CUT.clips=[{title:r.title,hook:r.hook,segments:r.segments}];$("#cWarn").innerHTML=`<div>Encontré ${r.found} momentos sobre «${esc(topic)}» y elegí ${r.segments.length}. Revísalos antes de exportar.</div>`}
+  catch(e){CUT.clips=[];$("#cWarn").innerHTML=warnHtml([await errText(e)])}drawCut();b.disabled=false};
+$("#cTopic").addEventListener("keydown",e=>{if(e.key==="Enter")$("#cBuild").click()});
+$("#cGo").onclick=async()=>{const pid=PROJECT.id,b=$("#cGo"),mine=CUT.clips;b.disabled=true;$("#cVid").pause();$("#cProg").hidden=false;$("#cFill").style.width="0%";$("#cStage").textContent="En cola…";
+  try{const {job}=await post(`/api/projects/${pid}/crear`,{kind:CUT.kind,topic:CUT.topic,exacto:$("#cExact").checked,clips:CUT.clips});
+    while(true){const j=await api(`/api/jobs/${encodeURIComponent(job)}`);$("#cStage").textContent=j.stage;$("#cFill").style.width=(j.progress||0)+"%";
+      if(j.status==="error"||j.status==="cancelled"){$("#cWarn").innerHTML=warnHtml([j.error||"Cancelado"]);break}
+      if(j.status==="done"){if(CUT.clips===mine){CUT.clips=[];drawCut();$("#cWarn").innerHTML="<div>✅ Listo. Ya está con tus clips.</div>"}notify("Tus cortes están listos");
+        if(PROJECT.id===pid)renderClips(await api(`/api/projects/${pid}`));loadProjects();break}
+      await new Promise(r=>setTimeout(r,1000))}}
+  catch(e){$("#cWarn").innerHTML=warnHtml([await errText(e)])}
+  $("#cProg").hidden=true;b.disabled=false};
+
+// ---------------- memes (editor)
+let MEMES=null;
+const LAY_HELP={caja:["Texto encima del video (estilo Twitter)",false],clasico:["Texto de arriba",true],etiqueta:["Texto del cartel",false],ninguno:["",false]};
+function memeLayoutUI(){const lay=($("#edMLay input:checked")||{}).value||"ninguno";
+  $("#edMBotW").style.display=LAY_HELP[lay][1]?"":"none";$("#edMTopL").textContent=LAY_HELP[lay][0]||"Elige una plantilla";
+  $("#edMTop").disabled=lay==="ninguno";$("#edMBot").disabled=lay!=="clasico"}
+function sndOpts(sel){return Object.entries(MEMES.sounds).map(([k,n])=>`<option value="${esc(k)}" ${k===sel?"selected":""}>${esc(n)}</option>`).join("")}
+function drawFx(){const L=EDIT.fx;
+  $("#edFxNote").textContent=L.length?(EDIT.fxDirty?"Se exportará con estos efectos:":"Efectos de este clip (segundo del clip ya editado):"):"Sin efectos. Agrega uno o activa los automáticos.";
+  $("#edFxList").innerHTML=L.map((f,k)=>`<div class="rpin"><select data-fk="${k}" style="max-width:190px">${Object.entries(MEMES.fx).map(([t,n])=>`<option value="${t}" ${t===f.type?"selected":""}>${esc(n)}</option>`).join("")}</select>
+    <span class="sub">en</span><input type="number" step="0.1" min="0" value="${(+f.t).toFixed(1)}" data-ft="${k}"><span class="sub">s</span>
+    <select data-fs="${k}">${sndOpts(f.sfx||MEMES.fx_sfx[f.type])}</select><button class="x" data-fp="${k}" title="Escuchar">▶</button>
+    <button class="x" data-fx="${k}" title="Quitar">✕</button></div>`).join("");
+  $$("[data-fk]").forEach(s=>s.onchange=()=>{const f=EDIT.fx[+s.dataset.fk];f.type=s.value;f.sfx=MEMES.fx_sfx[s.value];EDIT.fxDirty=true;drawFx()});
+  $$("[data-ft]").forEach(s=>s.onchange=()=>{EDIT.fx[+s.dataset.ft].t=+s.value;EDIT.fxDirty=true});
+  $$("[data-fs]").forEach(s=>s.onchange=()=>{EDIT.fx[+s.dataset.fs].sfx=s.value;EDIT.fxDirty=true});
+  $$("[data-fp]").forEach(b=>b.onclick=()=>{const f=EDIT.fx[+b.dataset.fp];const n=f.sfx||MEMES.fx_sfx[f.type];if(n==="ninguno")return;
+    const a=$("#edSnd");a.src="/sonidos/"+encodeURIComponent(n);a.volume=Math.min(1,+$("#edMVol").value);a.play()});
+  $$("[data-fx]").forEach(b=>b.onclick=()=>{EDIT.fx.splice(+b.dataset.fx,1);EDIT.fxDirty=true;drawFx()})}
+async function fillMemePane(s){MEMES=await api("/api/memes");
+  const cur=s.meme||"ninguno";
+  $("#edMLay").innerHTML=Object.entries(MEMES.layouts).map(([k,n])=>`<label><input type="radio" name="mlay" value="${k}" ${k===cur?"checked":""}><span>${esc(n)}</span></label>`).join("");
+  $$("#edMLay input").forEach(i=>i.onchange=memeLayoutUI);
+  $("#edMTop").value=s.meme_top||(CLIP.meme&&CLIP.meme.top)||"";$("#edMBot").value=s.meme_bottom||(CLIP.meme&&CLIP.meme.bottom)||"";
+  $("#edMVol").value=s.meme_vol??0.9;$("#edMVolOut").textContent=Math.round((s.meme_vol??0.9)*100);
+  $("#edFxType").innerHTML=Object.entries(MEMES.fx).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("");
+  EDIT.fx=(s.meme_fx_pins&&s.meme_fx_pins.length?s.meme_fx_pins:(CLIP.fx||[])).map(f=>({type:f.type,t:f.t,sfx:f.sfx}));EDIT.fxDirty=false;
+  $("#edMList").innerHTML="";$("#edMNote").textContent=MEMES.ai?"Con IA local 🧠":"";memeLayoutUI();drawFx()}
+$("#edMVol").oninput=e=>$("#edMVolOut").textContent=Math.round(e.target.value*100);
+$("#edFxAdd").onclick=()=>{const type=$("#edFxType").value;EDIT.fx.push({type,t:+($("#edVideo").currentTime||0).toFixed(1),sfx:MEMES.fx_sfx[type]});
+  EDIT.fx.sort((a,b)=>a.t-b.t);EDIT.fxDirty=true;drawFx()};
+$("#edSndOpen").onclick=()=>post("/api/sonidos/abrir");
+$("#edMSug").onclick=async()=>{const b=$("#edMSug");b.disabled=true;b.textContent=MEMES&&MEMES.ai?"🧠 La IA está pensando…":"Buscando ideas…";
+  try{const r=await post(`/api/projects/${PROJECT.id}/clips/${CLIP.name}/memes`,{ai:true});
+    $("#edMNote").textContent=r.note||(r.ai?"🧠 Ideas de la IA + automáticas":"");
+    $("#edMList").innerHTML=r.items.map((x,i)=>`<button data-ms="${i}"><small>${esc(MEMES.layouts[x.layout]||x.layout)}${x.ai?" · IA":""}</small>${esc(x.top)}${x.bottom?"\n— "+esc(x.bottom):""}</button>`).join("");
+    $$("[data-ms]").forEach(el=>el.onclick=()=>{const x=r.items[+el.dataset.ms];$$("#edMLay input").forEach(i=>i.checked=i.value===x.layout);
+      $("#edMTop").value=x.top;$("#edMBot").value=x.bottom||"";memeLayoutUI();$("#edMNote").textContent="✅ Texto puesto. Pulsa «Guardar y exportar»."})}
+  catch{$("#edMNote").textContent="No se pudieron sugerir textos."}
+  b.disabled=false;b.textContent="✨ Sugerir textos en dominicano"};
 
 // ---------------- IA local
 let aiTimer=null;

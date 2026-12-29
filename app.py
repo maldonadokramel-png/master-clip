@@ -15,6 +15,10 @@ from urllib.parse import unquote
 
 import engine
 import extras
+import reacciones
+import memes
+import resumen
+import indicaciones
 
 os.makedirs(engine.DATA_DIR, exist_ok=True)
 if sys.stdout is None or sys.stderr is None:  # exe sin consola
@@ -35,6 +39,7 @@ JOBS = {}
 WORK_QUEUE = queue.PriorityQueue()
 _SEQ = itertools.count()
 os.makedirs(engine.PROJECTS, exist_ok=True)
+threading.Thread(target=reacciones.clean_raw, daemon=True).start()
 
 
 def safe_name(name):
@@ -285,11 +290,20 @@ def save_clip(pid, name):
                             if engine.bare(k)]
         clip["emojis"] = {k: v for k, v in (clip.get("emojis") or {}).items()
                           if k in clip["keywords"]} or engine.auto_emojis(clip["keywords"])
-    if "start" in data and "end" in data:
+    if "start" in data and "end" in data and not clip.get("segments"):
         s, e = float(data["start"]), float(data["end"])
         if e - s < 1:
             return jsonify(error="El clip es demasiado corto"), 400
         clip["start"], clip["end"] = round(max(0, s), 2), round(e, 2)
+    if "segments" in data and clip.get("segments"):
+        segs = _segs(data["segments"])
+        if not segs:
+            return jsonify(error="El clip se quedó sin fragmentos"), 400
+        if segs != clip["segments"]:
+            clip["segments"] = segs
+            clip["start"], clip["end"] = min(a for a, _ in segs), max(b for _, b in segs)
+            clip.pop("word_edits", None)
+            data.pop("text", None)
     if "text" in data:
         all_words = engine.load_words(pid)
         base = engine.clip_words(all_words, clip)
@@ -390,7 +404,7 @@ def reveal_clip(pid, name):
 
 
 # ------------------------------------------------------------------ marca
-BRAND_EXTRA = ("broll_dir", "pexels_key")
+BRAND_EXTRA = ("broll_dir", "pexels_key", "giphy_key")
 DEFAULT_BROLL = extras.DEFAULT_BROLL
 
 
@@ -441,6 +455,237 @@ def open_broll():
                     "mostrará ese archivo unos segundos.\nPuedes usar subcarpetas: "
                     "deportes/gol.mp4 también cuenta.\n")
     engine.open_path(folder)
+    return jsonify(ok=True)
+
+
+# ------------------------------------------------------------------ reacciones
+@app.get("/api/reacciones")
+def react_list():
+    items, added = reacciones.scan_folders()
+    b = engine.load_brand()
+    return jsonify(items=items, added=added, folder=reacciones.REACT_DIR,
+                   emotions={k: v["name"] for k, v in reacciones.EMOTIONS.items()},
+                   suggest={k: v["search"] for k, v in reacciones.EMOTIONS.items()},
+                   sources=reacciones.SOURCE_NAMES,
+                   giphy=bool((b.get("giphy_key") or "").strip()),
+                   pexels=bool((b.get("pexels_key") or "").strip()),
+                   giphy_key=b.get("giphy_key", ""))
+
+
+@app.get("/reacciones/<path:fname>")
+def react_file(fname):
+    return send_from_directory(reacciones.REACT_DIR, fname, conditional=True, max_age=0)
+
+
+@app.get("/reacciones-raw/<rid>")
+def react_raw(rid):
+    p = reacciones.raw_path(rid)
+    if not p:
+        abort(404)
+    return send_file(p, conditional=True, max_age=0)
+
+
+@app.post("/api/reacciones/buscar")
+def react_search():
+    d = request.get_json(force=True)
+    srcs = [s for s in (d.get("sources") or ["youtube", "giphy", "pexels"])
+            if s in ("youtube", "giphy", "pexels")]
+    res, notes = reacciones.search(d.get("q", ""), d.get("emotion", ""),
+                                   bool(d.get("dominicano", True)), srcs)
+    return jsonify(results=res, notes=notes)
+
+
+@app.post("/api/reacciones/traer")
+def react_fetch():
+    d = request.get_json(force=True)
+    url = (d.get("url") or "").strip()
+    if not re.match(r"^https?://", url):
+        return jsonify(error="Pega un enlace que empiece con http"), 400
+    try:
+        start = float(d.get("start") or 0)
+    except ValueError:
+        start = 0
+    jid = reacciones.fetch(url, d.get("source", ""), d.get("title", ""), d.get("risk"), start)
+    return jsonify(job=jid)
+
+
+@app.get("/api/reacciones/jobs/<jid>")
+def react_job(jid):
+    j = reacciones.JOBS.get(jid)
+    if not j:
+        abort(404)
+    return jsonify(j)
+
+
+@app.post("/api/reacciones/subir")
+def react_upload():
+    fname = safe_name(os.path.basename(unquote(request.headers.get("X-Filename", "video.mp4"))))
+    try:
+        return jsonify(reacciones.save_upload(request.stream, fname))
+    except Exception as e:  # noqa: BLE001
+        return jsonify(error="No se pudo leer ese video: " + str(e)[:150]), 400
+
+
+@app.post("/api/reacciones/guardar")
+def react_save():
+    d = request.get_json(force=True)
+    try:
+        it = reacciones.save_reaction(d.get("raw"), d.get("start", 0), d.get("end", 0),
+                                      d.get("emotion"), d.get("title", ""), d.get("source", ""),
+                                      d.get("url", ""), d.get("risk"))
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+    except Exception as e:  # noqa: BLE001
+        return jsonify(error="No se pudo guardar: " + str(e)[:150]), 500
+    return jsonify(it)
+
+
+@app.post("/api/reacciones/item/<rid>")
+def react_update(rid):
+    it = reacciones.update_item(rid, request.get_json(force=True))
+    return jsonify(it) if it else abort(404)
+
+
+@app.delete("/api/reacciones/item/<rid>")
+def react_delete(rid):
+    reacciones.delete_item(rid)
+    return jsonify(ok=True)
+
+
+@app.post("/api/reacciones/abrir")
+def react_open():
+    reacciones.scan_folders()
+    engine.open_path(reacciones.REACT_DIR)
+    return jsonify(ok=True)
+
+
+@app.post("/api/reacciones/clave")
+def react_key():
+    b = engine.load_brand()
+    b["giphy_key"] = (request.get_json(force=True).get("giphy_key") or "").strip()
+    engine.save_brand(b)
+    return jsonify(ok=True)
+
+
+# ------------------------------------------------------------------ resumen con hilo
+def _energy(pid):
+    f = os.path.join(engine.project_dir(pid), "energia.npy")
+    try:
+        import numpy as np
+        return np.load(f) if os.path.exists(f) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+@app.post("/api/projects/<pid>/resumen")
+def story_plan(pid):
+    d = request.get_json(force=True)
+    try:
+        r = resumen.build(engine.load_words(pid), _energy(pid), str(d.get("topic", ""))[:80],
+                          float(d.get("target", 75)), int(d.get("max_segs", 5)), log=lambda m: None)
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+    return jsonify(r)
+
+
+@app.get("/api/projects/<pid>/fuente")
+def story_source(pid):
+    p = engine.load_project(pid)
+    src = p.get("source_path")
+    if not src or not os.path.exists(src):
+        abort(404)
+    return send_file(src, conditional=True, max_age=0)
+
+
+def _segs(raw):
+    out = []
+    for x in raw or []:
+        a, b = (x["start"], x["end"]) if isinstance(x, dict) else x
+        a, b = max(0.0, round(float(a), 2)), round(float(b), 2)
+        if b - a >= 0.3:
+            out.append([a, b])
+    return out
+
+
+def _source_ok(p):
+    return bool(p.get("source_path")) and os.path.exists(p["source_path"])
+
+
+NO_SOURCE = "No encuentro el video original de este proyecto (¿se movió o se borró?)."
+
+
+@app.post("/api/projects/<pid>/crear")
+def create_clips(pid):
+    """Clips a pedido: resumen con hilo o cortes con indicaciones ya revisados."""
+    d = request.get_json(force=True)
+    p = engine.load_project(pid)
+    if not _source_ok(p):
+        return jsonify(error=NO_SOURCE), 400
+    words_all, kind = engine.load_words(pid), "story" if d.get("kind") == "story" else "manual"
+    new = []
+    for c in d.get("clips") or []:
+        segs = _segs(c.get("segments"))
+        if not segs:
+            continue
+        ov = {k: v for k, v in (c.get("overrides") or {}).items() if k in engine.DEFAULTS}
+        if kind == "manual":
+            ov = engine.exact_overrides(ov, d.get("exacto", True))
+        new.append(engine.new_clip("resumen" if kind == "story" else "corte", segs, words_all,
+                                   str(c.get("title") or ""), str(c.get("hook") or ""), ov, kind,
+                                   str(d.get("topic") or "")[:80]))
+    if not new:
+        return jsonify(error="No hay ningún fragmento para exportar."), 400
+    jid = f"{pid}::nuevos::{next(_SEQ)}"
+    start_job({"id": jid, "kind": "render", "project": pid, "new": new,
+               "title": p.get("title")}, engine.run_new)
+    return jsonify(job=jid)
+
+
+@app.post("/api/indicaciones")
+def orders_check():
+    """Lee las indicaciones y dice que entendio (con proyecto: tiempos definitivos)."""
+    d = request.get_json(force=True)
+    text = str(d.get("text") or "")[:20000]
+    words_all = dur = energy = None
+    if d.get("project"):
+        p = engine.load_project(d["project"])
+        words_all, dur = engine.load_words(d["project"]), p.get("duration")
+        energy = _energy(d["project"])
+    return jsonify(indicaciones.resolve(text, words_all, dur, str(d.get("reloj") or ""),
+                                        bool(d.get("unir")), energy))
+
+
+# ------------------------------------------------------------------ memes
+@app.get("/api/memes")
+def memes_info():
+    return jsonify(layouts=memes.LAYOUTS, fx={k: v[0] for k, v in memes.FX.items()},
+                   fx_sfx={k: v[2] for k, v in memes.FX.items()}, sounds=memes.list_sounds(),
+                   ai=bool(engine.ollama_model()))
+
+
+@app.post("/api/projects/<pid>/clips/<name>/memes")
+def meme_suggest(pid, name):
+    p = engine.load_project(pid)
+    clip = next((c for c in p["clips"] if c["name"] == name), None)
+    if clip is None:
+        abort(404)
+    ws = engine.clip_words(engine.load_words(pid), clip)
+    use_ai = bool((request.get_json(silent=True) or {}).get("ai", True))
+    return jsonify(memes.suggest(ws, clip.get("hook", ""), use_ai))
+
+
+@app.get("/sonidos/<path:sname>")
+def sound_file(sname):
+    p = memes.sound_path(unquote(sname))
+    if not p:
+        abort(404)
+    return send_file(p, max_age=0)
+
+
+@app.post("/api/sonidos/abrir")
+def sounds_open():
+    memes.list_sounds()
+    engine.open_path(memes.SOUNDS_DIR)
     return jsonify(ok=True)
 
 

@@ -1,4 +1,4 @@
-# Master Clip 2.1
+# Master Clip 2.2
 
 Convierte un video largo en clips virales listos para Reels, TikTok, Shorts y YouTube. Es gratis y funciona en tu ordenador: Windows, Mac con chip M1–M4 y Mac con Intel.
 
@@ -11,6 +11,7 @@ Convierte un video largo en clips virales listos para Reels, TikTok, Shorts y Yo
    - Pega la ruta de un archivo.
    - Arrástralos a la página.
 3. Si quieres, escribe un tema en **Buscar momentos sobre** (por ejemplo: "presupuesto", "el alcalde").
+   - Si ya sabes qué cortes quieres, pégalos en el recuadro **indicaciones** (opcional).
 4. Pulsa **Crear clips**. Si pusiste varios videos, se procesan uno tras otro.
 5. Cada clip tiene cuatro botones:
    - **✏️ Editar** (recorte, subtítulos, encuadre, estilo, voz y B-roll)
@@ -22,6 +23,14 @@ Convierte un video largo en clips virales listos para Reels, TikTok, Shorts y Yo
 ## Funciones
 - **Elige los mejores momentos** y les da una **puntuación de viralidad** de 0 a 99. Muestra barras de gancho, energía, ritmo, emoción y final, y una frase que explica la puntuación. También puede buscar por tema.
 - **B-roll automático**: cuando en el clip se nombra un tema, muestra unos segundos una foto o un video de tu carpeta de B-roll que tenga ese nombre (por ejemplo `presupuesto.jpg`). Con una clave gratuita de Pexels también busca videos en internet.
+- **Cortes con indicaciones** (opcional): pega un texto con los tiempos y Master Clip hace esos cortes. Antes de empezar te muestra lo que entendió. Ejemplos:
+  - `Clip 1: 5:10 a 6:20 La reforma fiscal`
+  - `Clip 2: 12:00 - 12:30 + 15:05 - 15:40` (une las dos partes)
+  - `Del minuto 20 al 22, quita de 20:30 a 20:45`
+  - `Resumir de 40:00 a 50:00 en 60 segundos`
+- **Resumen con hilo**: escribes un tema y arma un solo clip con las partes del programa donde se habla de eso. Puedes revisar, mover o quitar partes antes de exportar.
+- **Reacciones**: busca videos de reacción en internet (YouTube; Giphy y Pexels con clave gratuita), pega un enlace o sube los tuyos, y los pone en los clips a pantalla completa, en ventanita o en pantalla dividida. 🟢 = libre de derechos, 🟠 = puede tener dueño: tú decides si lo publicas.
+- **Memes en video**: caja blanca, clásico o cartel, textos sugeridos en dominicano y efectos con sonido (zoom, temblor, congelar, momento triste, flash).
 - **Voz en off con IA** (Piper, gratis y sin internet después de descargar la voz): narra el título gancho o el texto que escribas al inicio del clip, y baja el audio original mientras habla.
 - **Plantillas de marca**: guarda varias marcas (logo, colores, estilo) y cambia de una a otra con un clic.
 - **Actualizaciones**: avisa cuando hay una versión nueva y la instala.

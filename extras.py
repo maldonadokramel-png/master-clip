@@ -25,7 +25,7 @@ import cv2
 import engine
 from engine import DATA_DIR, IS_MAC, IS_WIN, NO_WINDOW, bare, norm
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 REPO = "maldonadokramel-png/master-clip"
 UA = {"User-Agent": "MasterClip/" + VERSION}
 
@@ -408,18 +408,20 @@ def build_kit(project, folder):
     zpath = os.path.join(folder, f"Kit_redes_{name.replace(' ', '_')}.zip")
     labels = {"tiktok": "TIKTOK", "instagram": "INSTAGRAM (Reels)",
               "youtube": "YOUTUBE SHORTS", "facebook": "FACEBOOK (Reels)"}
-    clips = sorted(project.get("clips", []), key=lambda c: -c.get("score", 0))
+    # primero los pedidos a mano (en su orden), luego por puntos
+    clips = sorted(project.get("clips", []), key=lambda c: (not c.get("kind"), -c.get("score", 0)))
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_STORED) as z:
         resumen = []
         for i, c in enumerate(clips, 1):
-            base = f"{i:02d}_{c.get('score', 0)}pts_{c['name']}"
+            base = f"{i:02d}_{c['name']}" if c.get("kind") else f"{i:02d}_{c.get('score', 0)}pts_{c['name']}"
             for f in (c.get("file"), c.get("thumb")):
                 if f and os.path.exists(os.path.join(folder, f)):
                     z.write(os.path.join(folder, f), f"{base}/{f}")
             txt = platform_texts(c)
             body = "\n\n".join(f"===== {labels[k]} =====\n{v}" for k, v in txt.items())
             z.writestr(f"{base}/publicar.txt", body + "\n")
-            resumen.append(f"{i:02d}. [{c.get('score', 0)} pts] {c.get('title', '')}")
+            pts = "a pedido" if c.get("kind") else f"{c.get('score', 0)} pts"
+            resumen.append(f"{i:02d}. [{pts}] {c.get('title', '')}")
         z.writestr("LEEME.txt",
                    "Kit de publicación de Master Clip\n\nPublica primero los de más puntos.\n"
                    "Cada carpeta tiene el video, la miniatura y el texto listo para cada red.\n\n"
@@ -615,7 +617,7 @@ def selftest():
     res = {"version": VERSION, "platform": platform.platform(), "machine": platform.machine()}
     fails = []
     for mod in ("cv2", "faster_whisper", "ctranslate2", "piper_tts", "onnxruntime", "flask",
-                "yt_dlp", "PIL"):
+                "yt_dlp", "PIL", "reacciones", "memes", "resumen", "indicaciones"):
         try:
             __import__(mod)
             res[mod] = "ok"
@@ -632,6 +634,18 @@ def selftest():
     except Exception as e:  # noqa: BLE001
         res["voz"] = "FALLO: " + str(e)[:200]
         fails.append("voz")
+    try:
+        import indicaciones
+        import memes
+        plan = indicaciones.resolve("Clip 1: 0:10 a 0:20\nClip 2: 0:30 a 0:40 + 0:50 a 1:00", duration=120)
+        if [len(c["segments"]) for c in plan["clips"]] != [1, 2]:
+            raise RuntimeError("cortes mal entendidos")
+        if not os.path.isfile(memes.sound_path("boom") or ""):
+            raise RuntimeError("no se generan los sonidos")
+        res["cortes_y_memes"] = "ok"
+    except Exception as e:  # noqa: BLE001
+        res["cortes_y_memes"] = "FALLO: " + str(e)[:200]
+        fails.append("cortes_y_memes")
     if IS_MAC and platform.machine() == "arm64":
         try:
             import mlx_whisper  # noqa: F401
