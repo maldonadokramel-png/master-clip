@@ -13,9 +13,9 @@ permissions:
   contents: write
 
 jobs:
-  # Una etiqueta como v2.1.0-arm64 rehace solo el Mac M1-M4 y lo sube a la version v2.1.0
+  # v2.1.0-arm64 rehace solo el Mac M1-M4 y v2.1.0-mac los dos Mac; se suben a la version v2.1.0
   windows:
-    if: ${{ !endsWith(github.ref_name, '-arm64') }}
+    if: ${{ !endsWith(github.ref_name, '-arm64') && !endsWith(github.ref_name, '-mac') }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -111,7 +111,7 @@ jobs:
       - name: Crear .dmg
         working-directory: instalador
         run: |
-          echo "REL_TAG=${GITHUB_REF_NAME%-arm64}" >> $GITHUB_ENV
+          TAG="${GITHUB_REF_NAME%-arm64}"; echo "REL_TAG=${TAG%-mac}" >> $GITHUB_ENV
           mkdir -p dmg salida
           cp -R "dist/Master Clip.app" dmg/
           ln -s /Applications dmg/Aplicaciones
@@ -125,6 +125,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ endsWith(github.ref_name, '-arm64') && env.REL_TAG || github.ref_name }}
+          tag_name: ${{ env.REL_TAG }}
           files: instalador/salida/*.dmg
           body_path: NOVEDADES.md
