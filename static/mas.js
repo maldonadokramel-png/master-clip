@@ -57,14 +57,14 @@ async function markClip(n,k){const c=PROJECT.clips.find(x=>x.name===n);c[k]=!c[k
 const toFinal=t=>{const l=CLIP.timeline;if(!l)return t;return (l.intro||0)+t+(l.inserts||[]).filter(([a])=>a<=t-.001).reduce((s,[,d])=>s+d,0)};
 const toBase=t=>{const l=CLIP.timeline;if(!l)return t;t-=l.intro||0;if(t<=0)return 0;for(const [a,d] of l.inserts||[]){if(t<=a)break;t=Math.max(a,t-d)}return t};
 const now=()=>+($("#edVideo").currentTime||0).toFixed(1);
-const VALS={edIntroFx:"intro_fx",edIntroTr:"intro_trans",edIntroSfx:"intro_sfx",edMusic:"music",edOutro:"outro",edLook:"look",edTitleSt:"title_style",edFont:"cap_font"};
-const NUMS={edIntroSecs:"intro_secs",edMusVol:"music_vol",edOutSecs:"outro_secs",edSize:"cap_size",edCapY:"cap_y",edTitleY:"title_y"};
+const VALS={edIntroFx:"intro_fx",edIntroTr:"intro_trans",edIntroSfx:"intro_sfx",edMusic:"music",edOutro:"outro",edLook:"look",edTitleSt:"title_style",edTitleAn:"title_anim",edTitleFont:"title_font",edTitleInk:"title_ink",edTitleBox:"title_box",edFont:"cap_font"};
+const NUMS={edIntroSecs:"intro_secs",edMusVol:"music_vol",edOutSecs:"outro_secs",edSize:"cap_size",edCapY:"cap_y",edTitleY:"title_y",edTitleSize:"title_size"};
 let MEDIOS={musica:[],cierre:[]};
 async function loadMedios(){MEDIOS=await api("/api/medios");const o=(l,n)=>`<option value="">${n}</option>`+l.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
   [["#music",MEDIOS.musica,"Sin música"],["#edMusic",MEDIOS.musica,"Sin música"],["#edOutro",MEDIOS.cierre,"(elige un archivo)"],["#bOutro",MEDIOS.cierre,"(ninguno)"]].forEach(([q,l,n])=>{const v=$(q).value;$(q).innerHTML=o(l,n);$(q).value=v})}
 $$("[data-add]").forEach(b=>b.onclick=()=>{const [k,q]=b.dataset.add.split(",");const i=document.createElement("input");i.type="file";i.accept=k==="musica"?"audio/*":"image/*,video/*";
   i.onchange=async()=>{if(!i.files[0])return;try{const r=await sendFile("/api/medios/"+k,i.files[0]);await loadMedios();$(q).value=r.name;if(q==="#edOutro")$("[data-o=outro_on]").checked=true}catch(e){$("#edNote").textContent=$("#bNote").textContent=e.message}};i.click()});
-const rng=(id)=>{const el=$("#"+id),out=$("#"+id+"Out");if(out)out.textContent=+el.value===0&&(id==="edCapY"||id==="edTitleY")?"auto":["edSize","edMusVol","edCapY","edTitleY"].includes(id)?Math.round(el.value*100)+"%":(+el.value).toFixed(1)+" s"};
+const rng=(id)=>{const el=$("#"+id),out=$("#"+id+"Out");if(out)out.textContent=+el.value===0&&(id==="edCapY"||id==="edTitleY")?"auto":["edSize","edTitleSize","edMusVol","edCapY","edTitleY"].includes(id)?Math.round(el.value*100)+"%":(+el.value).toFixed(1)+" s"};
 Object.keys(NUMS).forEach(id=>$("#"+id).oninput=()=>rng(id));
 async function fillMontage(s){await loadMedios();if(!RLIB.items.length)await loadReact().catch(()=>{});const snd=(MEMES||await api("/api/memes")).sounds;
   $("#edIntroSfx").innerHTML=sel(snd,s.intro_sfx);
@@ -80,7 +80,7 @@ function rows(el,list,html,redraw,dirty){$(el).innerHTML=list.map((x,i)=>`<div c
   $$(el+" [data-f]").forEach(n=>n.onchange=()=>{const x=list[+n.dataset.i],k=n.dataset.f;x[k]=n.dataset.at?toBase(+n.value):n.type==="number"||n.type==="range"?+n.value:n.value;dirty&&dirty();redraw()})}
 const num=(i,f,v,step=.1,extra="")=>`<input type="number" step="${step}" min="0" data-i="${i}" data-f="${f}" value="${(+v).toFixed(step<.1?2:1)}" ${extra}>`;
 function drawIns(){rows("#edInsList",EDIT.ins,(x,i)=>`<select data-i="${i}" data-f="id">${rOpts(x.id)}</select><span class="sub">pausa en</span>${num(i,"at",toFinal(x.at),.1,'data-at="1"')}<span class="sub">dura</span>${num(i,"secs",x.secs||2)}<span class="sub">s</span>`,()=>{drawIns();drawLine()});
-  $("#edInsNote").textContent=RLIB.items.length?"El video se congela, sale el meme completo y luego sigue.":"Primero guarda memes o reacciones en 😂 Reacciones."}
+  $("#edInsNote").textContent=RLIB.items.length?"El video se congela, sale el meme completo y luego sigue.":"Primero guarda memes o reacciones en la Biblioteca."}
 $("#edInsAdd").onclick=()=>{if(!RLIB.items.length){openReact("web");return}const it=RLIB.items[RLIB.items.length-1];EDIT.ins.push({id:it.id,at:+toBase(now()).toFixed(2),secs:+Math.min(it.dur||2,6).toFixed(1)});drawIns();drawLine()};
 const zd=()=>EDIT.zDirty=true;
 function drawZooms(){rows("#edZList",EDIT.zooms,(x,i)=>`<select data-i="${i}" data-f="type">${sel(STATUS.zooms,x.type)}</select><span class="sub">en</span>${num(i,"t",x.t)}<span class="sub">dura</span>${num(i,"d",x.d)}<span class="sub">fuerza</span><input type="range" min=".05" max=".6" step=".01" data-i="${i}" data-f="amt" value="${x.amt||.16}" style="width:90px">`,()=>{drawZooms();drawLine()},zd);
@@ -151,7 +151,7 @@ $("#edIdeas").onclick=async()=>{const b=$("#edIdeas");b.disabled=true;$("#edIdNo
 
 // ---------------- transcripcion
 let TR=null;
-async function openTranscript(pid){TR=await api(`/api/projects/${encodeURIComponent(pid)}/transcripcion`);TR.id=pid;$("#tTitle").textContent="📝 "+(TR.title||"Transcripción");$("#tQ").value="";
+async function openTranscript(pid){TR=await api(`/api/projects/${encodeURIComponent(pid)}/transcripcion`);TR.id=pid;$("#tTitle").textContent=""+(TR.title||"Transcripción");$("#tQ").value="";
   $("#tExp").innerHTML=Object.entries(STATUS.exports).map(([k,n])=>`<a class="btn ghost small" href="/api/projects/${encodeURIComponent(pid)}/exportar/${k}">⬇ ${esc(n)}</a>`).join("");
   $("#tChap").value=(TR.chapters||[]).map(c=>`${c.t} ${c.title}`).join("\n");$("#tClips").hidden=!TR.has_video;
   $("#tVid").src=`/api/projects/${encodeURIComponent(pid)}/fuente`;$("#tNote").textContent="";drawIdeas(TR.ideas);drawT();modal("#trModal")}
@@ -176,16 +176,16 @@ $("#cChat").onclick=async e=>{await copyTxt((await api(`/api/projects/${PROJECT.
 let PUBS=null,ACC=null;
 const when=t=>new Date(t*1000).toLocaleString("es-DO",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const localDT=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*6e4).toISOString().slice(0,16);
-const PST={pendiente:"⏳ Programado (aviso)",toca:"🔔 ¡Toca publicarlo!",subiendo:"⬆ Subiendo",programado:"📅 Programado en Zernio",enviado:"📤 Enviado",borrador:"📝 Borrador en Zernio",publicado:"✅ Publicado",error:"⚠ Falló"};
-async function loadPubs(){PUBS=await api("/api/publicaciones");const due=PUBS.items.filter(e=>e.status==="toca");$("#pubBtn").textContent="📅 Publicaciones"+(due.length?` (${due.length})`:"");
+const PST={pendiente:"⏳ Programado (aviso)",toca:"🔔 ¡Toca publicarlo!",subiendo:"⬆ Subiendo",programado:"Programado en Zernio",enviado:"📤 Enviado",borrador:"📝 Borrador en Zernio",publicado:"✅ Publicado",error:"⚠ Falló"};
+async function loadPubs(){PUBS=await api("/api/publicaciones");const due=PUBS.items.filter(e=>e.status==="toca");$("#pubBtn").textContent="Publicaciones"+(due.length?` (${due.length})`:"");
   for(const e of due)if(!sessionStorage.getItem("av"+e.id)){sessionStorage.setItem("av"+e.id,1);notify("Toca publicar: "+e.texts.title)}
   if($("#pubModal").classList.contains("open")&&!document.activeElement.closest?.("#pList"))drawPubs()}
 function drawPubs(){const up=e=>["pendiente","toca","programado","subiendo","error"].includes(e.status);const L=[...PUBS.items.filter(up).sort((a,b)=>(a.when||a.created)-(b.when||b.created)),...PUBS.items.filter(e=>!up(e))];
   $("#pList").innerHTML=L.length?L.map(e=>`<div class="pub ${e.status}"><img src="/media/${esc(e.project)}/${esc(e.thumb||"")}" alt=""><div class="t"><b>${esc(e.texts.title)}</b>
      <div class="meta">${PST[e.status]||e.status}${e.status==="subiendo"?` ${e.progress}%`:""} · ${esc(e.targets.map(t=>PUBS.nets[t.platform]+(e.via==="zernio"?" @"+t.name:"")).join(", "))}${e.when?" · "+when(e.when):""}</div>${e.error?`<div class="err small-note">${esc(e.error)}</div>`:""}
-     <div class="row" style="margin-top:6px">${e.status==="toca"||e.status==="pendiente"?`<button class="btn ghost small" data-pc="${e.id}">📋 Copiar texto</button><button class="btn ghost small" data-pr="${e.id}">📂 Ver video</button>${e.targets.map(t=>`<button class="btn ghost small" data-po="${t.platform}">Abrir ${esc(PUBS.nets[t.platform])} ↗</button>`).join("")}<button class="btn primary small" data-pok="${e.id}">✅ Ya lo publiqué</button>`:""}
+     <div class="row" style="margin-top:6px">${e.status==="toca"||e.status==="pendiente"?`<button class="btn ghost small" data-pc="${e.id}">Copiar texto</button><button class="btn ghost small" data-pr="${e.id}">📂 Ver video</button>${e.targets.map(t=>`<button class="btn ghost small" data-po="${t.platform}">Abrir ${esc(PUBS.nets[t.platform])} ↗</button>`).join("")}<button class="btn primary small" data-pok="${e.id}">✅ Ya lo publiqué</button>`:""}
       ${e.status==="error"&&e.via==="zernio"?`<button class="btn primary small" data-pre="${e.id}">Reintentar</button>`:""}${["pendiente","toca","programado"].includes(e.status)?`<input type="datetime-local" data-pt="${e.id}" value="${e.when?localDT(e.when*1000):""}" aria-label="Cambiar hora">`:""}</div></div>
-     <button class="x" data-px="${e.id}" title="${["pendiente","programado","borrador"].includes(e.status)?"Cancelar":"Quitar de la lista"}">✕</button></div>`).join(""):'<div class="empty">Nada programado. Abre un clip, ve a 📣 Publicar y elige día y hora.</div>';
+     <button class="x" data-px="${e.id}" title="${["pendiente","programado","borrador"].includes(e.status)?"Cancelar":"Quitar de la lista"}">✕</button></div>`).join(""):'<div class="empty">Nada programado. Abre un clip, ve a Publicar y elige día y hora.</div>';
   const by=id=>PUBS.items.find(e=>e.id===id),act=async(f)=>{try{await f();$("#pNote").textContent=""}catch(e){$("#pNote").textContent=await errText(e)}PUBS=await api("/api/publicaciones");drawPubs()};
   $$("[data-pc]").forEach(b=>b.onclick=()=>copyTxt(by(b.dataset.pc).texts.caption,b));$$("[data-po]").forEach(b=>b.onclick=()=>post("/api/open-upload/"+b.dataset.po));
   $$("[data-pr]").forEach(b=>b.onclick=()=>{const e=by(b.dataset.pr);post(`/api/projects/${e.project}/clips/${e.clip}/reveal`)});
@@ -209,7 +209,7 @@ $("#puGo").onclick=async()=>{const z=$("#puVia").value==="zernio",ids=$$("#puNet
   if(z&&mode==="ahora"&&!confirm(`¿Publicar este clip ahora en ${ids.length} cuenta${ids.length===1?"":"s"}?`))return;const b=$("#puGo");b.disabled=true;
   try{await post(cpath()+"/publicar",{via:z?"zernio":"calendario",mode,when:new Date($("#puWhen").value).getTime()/1000,accounts:ids,nets:ids,tiktok_inbox:$("#puInbox").checked,title:$("#edPTitle").value,
       caption:[$("#edPTitle").value,$("#edDesc").value!==$("#edPTitle").value?$("#edDesc").value:"",$("#edTags").value,CLIP.settings.footer].map(x=>(x||"").trim()).filter(Boolean).join("\n\n")});
-    $("#puNote").textContent="✅ Listo. Míralo en 📅 Publicaciones.";loadPubs()}catch(e){$("#puNote").textContent=await errText(e)}b.disabled=false};
+    $("#puNote").textContent="✅ Listo. Míralo en Publicar.";loadPubs()}catch(e){$("#puNote").textContent=await errText(e)}b.disabled=false};
 $("#puTg").onclick=async()=>{const b=$("#puTg");b.disabled=true;$("#puNote").textContent="Enviando a Telegram…";try{await post(cpath()+"/telegram");$("#puNote").textContent="✅ Enviado a tu Telegram."}catch(e){$("#puNote").textContent=await errText(e)}b.disabled=false};
 
 // ---------------- proveedor de IA
@@ -229,7 +229,7 @@ $("#helpBtn").onclick=async()=>{modal("#helpModal");const h=await api("/api/hard
   $("#hwBox").innerHTML=`<b>Tu ordenador</b><br>${h.card?`Tarjeta ${esc(h.card)} (${h.vram} GB) · `:""}${h.cpu} núcleos · exporta con: ${esc(h.encoder)}.<br>Te recomiendo: transcripción <b>${h.whisper==="medium"?"Buena":"Rápida"}</b> e IA local <b>${esc(h.model)}</b>.`+(h.fast?"":"<br>Sin tarjeta NVIDIA ni Mac M1 o superior la transcripción va más lenta: usa «Solo una parte del video» para probar.")};
 
 // ---------------- marca: opciones nuevas
-const BNEW={bLogoScale:"logo_scale",bLogoAlpha:"logo_alpha",bTitleSt:"title_style",bCover:"cover_design",bFooter:"footer",bRules:"title_rules",bOutro:"outro"};
+const BNEW={bLogoScale:"logo_scale",bLogoAlpha:"logo_alpha",bTitleSt:"title_style",bTitleAn:"title_anim",bTitleFont:"title_font",bTitleInk:"title_ink",bTitleBox:"title_box",bTitleSize:"title_size",bCover:"cover_design",bFooter:"footer",bRules:"title_rules",bOutro:"outro"};
 const BCHK={bLogoShadow:"logo_shadow",bOutroOn:"outro_on",bCoverAuto:"cover_auto"};
 async function fillBrand(b){await loadMedios();for(const [i,k] of Object.entries(BNEW))$("#"+i).value=b[k]??"";for(const [i,k] of Object.entries(BCHK))$("#"+i).checked=!!b[k];
   $("#bOvPrev").style.backgroundImage=b.has_overlay?`url(/brand/marco?v=${Date.now()})`:"none"}
@@ -238,6 +238,6 @@ $("#bOvPick").onclick=()=>{const i=document.createElement("input");i.type="file"
 $("#bOvDel").onclick=async()=>{await api("/api/brand/marco",{method:"DELETE"});$("#bOvPrev").style.backgroundImage="none"};
 
 async function initMas(){$("#look").innerHTML=$("#edLook").innerHTML=sel(STATUS.looks);$("#edIntroFx").innerHTML=sel(STATUS.intro_fx);$("#edIntroTr").innerHTML=sel(STATUS.intro_trans);$("#edZType").innerHTML=sel(STATUS.zooms);
-  $("#edCType").innerHTML=sel(STATUS.cams,"dos");$("#edTitleSt").innerHTML=$("#bTitleSt").innerHTML=sel(STATUS.title_styles);$("#edTrLang").innerHTML=sel(STATUS.langs);
+  $("#edCType").innerHTML=sel(STATUS.cams,"dos");$("#edTitleSt").innerHTML=$("#bTitleSt").innerHTML=sel(STATUS.title_styles);$("#edTitleAn").innerHTML=$("#bTitleAn").innerHTML=sel(STATUS.title_anims);$("#edTrLang").innerHTML=sel(STATUS.langs);
   $("#bCover").innerHTML=sel(Object.fromEntries(Object.entries(STATUS.covers).map(([k,v])=>[k,v.name])));
-  $("#edFont").innerHTML=$("#cvFont").innerHTML='<option value="">(la del diseño)</option>'+STATUS.fonts.map(f=>`<option>${esc(f)}</option>`).join("");await loadMedios();loadPubs();setInterval(()=>loadPubs().catch(()=>{}),15000)}
+  $("#edFont").innerHTML=$("#cvFont").innerHTML=$("#edTitleFont").innerHTML=$("#bTitleFont").innerHTML='<option value="">(la del diseño)</option>'+STATUS.fonts.map(f=>`<option>${esc(f)}</option>`).join("");await loadMedios();loadPubs();setInterval(()=>loadPubs().catch(()=>{}),15000)}

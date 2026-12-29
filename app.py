@@ -1,5 +1,6 @@
 """Master Clip - servidor local con icono en la bandeja del sistema (Windows y Mac)."""
 import itertools
+import io
 import json
 import os
 import queue
@@ -20,6 +21,10 @@ import memes
 import resumen
 import indicaciones
 import estilos
+from PIL import Image
+
+import estudio
+import titulos
 import ia
 import montaje
 import portadas
@@ -39,6 +44,7 @@ PORT = int(os.environ.get("MC_PORT", "5577"))
 URL = f"http://127.0.0.1:{PORT}"
 STATIC = os.path.join(engine.APP_DIR, "static")
 app = Flask(__name__, static_folder=STATIC, static_url_path="/static")
+app.json.sort_keys = False  # las listas salen en su orden, no alfabetico
 app.config["MAX_CONTENT_LENGTH"] = None
 JOBS = {}
 # cola: un trabajo pesado a la vez; los cambios del editor pasan antes que los videos nuevos
@@ -46,6 +52,7 @@ WORK_QUEUE = queue.PriorityQueue()
 _SEQ = itertools.count()
 os.makedirs(engine.PROJECTS, exist_ok=True)
 threading.Thread(target=reacciones.clean_raw, daemon=True).start()
+threading.Thread(target=estudio.clean_old, daemon=True).start()
 
 
 def safe_name(name):
@@ -146,7 +153,7 @@ def status():
                    styles=estilos.all_names(), my_styles=list(estilos.my_styles()),
                    fonts=sorted(estilos.FONT_FILES), intro_fx=montaje.INTRO_FX,
                    intro_trans=montaje.INTRO_TRANS, zooms=montaje.ZOOMS, looks=montaje.LOOKS,
-                   cams=montaje.CAMS, title_styles=engine.TITLE_STYLES, langs=ia.LANGS,
+                   cams=montaje.CAMS, title_styles=titulos.names(), title_anims=titulos.ANIMS, langs=ia.LANGS,
                    covers={k: {"name": v[0], "color": v[3], "accent": v[4]}
                            for k, v in portadas.DESIGNS.items()},
                    exports=transcribir.FORMATS,
@@ -304,8 +311,8 @@ def clip_text(pid, name):
     clip = next((c for c in p["clips"] if c["name"] == name), None)
     if clip is None:
         abort(404)
-    ws = engine.clip_words(engine.load_words(pid), clip)
-    return jsonify(text=" ".join(w["w"] for w in ws))
+    ws = estudio.timed_words(pid, clip, engine.settings_for(p, clip))
+    return jsonify(text=" ".join(w["w"] for w in ws), words=ws)
 
 
 @app.delete("/api/projects/<pid>")
@@ -370,18 +377,18 @@ def save_clip(pid, name):
             clip["segments"] = segs
             clip["start"], clip["end"] = min(a for a, _ in segs), max(b for _, b in segs)
             clip.pop("word_edits", None)
+            clip.pop("edit_span", None)
             data.pop("text", None)
     if "text" in data:
         all_words = engine.load_words(pid)
-        base = engine.clip_words(all_words, clip)
-        new_text = re.sub(r"\s+", " ", data["text"]).strip()
-        if new_text and new_text != " ".join(w["w"] for w in base):
-            clip["word_edits"] = engine.apply_text_edit(base, new_text)
+        estudio.edit_text(all_words, clip, data["text"], data.get("span"))
     if "overrides" in data:
         ov = clip.setdefault("overrides", {})
         for k, v in data["overrides"].items():
             if k in engine.DEFAULTS:
                 ov[k] = v
+    if data.get("timeline"):   # los tiempos del editor ya siguen el montaje de la vista previa
+        clip["timeline"] = data["timeline"]
     engine.save_project(p)
     if data.get("render", True):
         jid = f"{pid}::{name}::{int(time.time())}"
@@ -397,6 +404,7 @@ def reset_text(pid, name):
     for c in p["clips"]:
         if c["name"] == name:
             c.pop("word_edits", None)
+            c.pop("edit_span", None)
     engine.save_project(p)
     return jsonify(ok=True)
 
@@ -496,6 +504,8 @@ def set_brand():
         if k in engine.DEFAULTS or k in BRAND_EXTRA:
             b[k] = v
     if "broll_dir" in data:
+        if data["broll_dir"] == DEFAULT_BROLL:
+            os.makedirs(DEFAULT_BROLL, exist_ok=True)
         p = resolve_dir(str(data["broll_dir"]))
         if data["broll_dir"] and not p:
             return jsonify(error="No encuentro esa carpeta"), 400
@@ -895,6 +905,24 @@ def style_preview(sid):
 _MUESTRA = threading.Semaphore(4)
 
 
+@app.get("/api/titulos/<sid>/muestra")
+def title_preview(sid):
+    if sid not in titulos.names():
+        abort(404)
+    c = request.args.get("c", "")
+    c = "#" + c if re.fullmatch(r"[0-9a-fA-F]{6}", c) else "#C8FF3D"
+    text = request.args.get("t", "").strip()[:70] or "Esto nadie te lo contó"
+    o = titulos.options({"title_font": request.args.get("f"), "title_size": request.args.get("z"),
+                         "title_ink": "#" + request.args.get("i", ""),
+                         "title_box": "#" + request.args.get("b", "")})
+    if request.args.get("solo"):  # sin fondo, para la vista de la marca
+        b = io.BytesIO()
+        Image.fromarray(engine.render_title(text, 540, c, sid, o)).save(b, "PNG")
+        b.seek(0)
+        return send_file(b, mimetype="image/png", max_age=3600)
+    return send_file(titulos.preview(sid, text, c, o), mimetype="image/jpeg", max_age=3600)
+
+
 @app.post("/api/styles")
 def style_save():
     d = request.get_json(force=True)
@@ -916,11 +944,37 @@ def clip_mark(pid, name):
     p = engine.load_project(pid)
     c = get_clip(p, name)
     d = request.get_json(force=True)
-    for k in ("star", "published"):
+    for k in ("star", "published", "reviewed", "hidden"):
         if k in d:
             c[k] = bool(d[k])
     engine.save_project(p)
     return jsonify(ok=True)
+
+
+@app.post("/api/projects/<pid>/titulo")
+def rename_project(pid):
+    title = str((request.get_json(force=True)).get("title") or "").strip()[:120]
+    if not title:
+        return jsonify(error="Escribe un nombre"), 400
+    p = engine.load_project(pid)
+    p["title"] = title
+    engine.save_project(p)
+    if pid in JOBS:
+        JOBS[pid]["title"] = title
+    return jsonify(ok=True)
+
+
+@app.post("/api/mirar")
+def peek_source():
+    """Titulo, duracion y miniatura del enlace o la ruta, antes de empezar."""
+    u = str(request.get_json(force=True).get("url") or "").strip()
+    local = resolve_local(u)
+    if not local and not re.match(r"https?://", u):
+        return jsonify(error="No es un enlace ni un archivo"), 400
+    try:
+        return jsonify(estudio.peek(u, local))
+    except Exception as e:  # noqa: BLE001
+        return jsonify(error=str(e)[-200:]), 400
 
 
 @app.delete("/api/projects/<pid>/clips/<name>")
@@ -1277,6 +1331,106 @@ def pub_action(eid, act):
 @app.delete("/api/publicaciones/<eid>")
 def pub_delete(eid):
     return _tell(publicar.remove, eid)
+
+
+# ------------------------------------------------------------------ vista en vivo del editor
+_LIVE = threading.Lock()   # fuera de la cola: no espera a que termine otro video
+
+
+def _live_base(job, p, clip, s, key):
+    with _LIVE:
+        if job.get("cancel"):
+            job.update(status="cancelled", stage="Cancelado")
+            return
+        job["status"] = "running"
+        try:
+            estudio.make_base(p, clip, s, key, engine._logger(job),
+                              lambda: job.get("cancel", False),
+                              lambda f: job.update(progress=round(100 * f, 1)))
+            job.update(status="done", progress=100, stage="Lista")
+        except engine.Cancelled:
+            job.update(status="cancelled", stage="Cancelado")
+        except Exception as e:  # noqa: BLE001
+            job.update(status="error", stage="Error", error=str(e)[-300:])
+
+
+@app.post("/api/projects/<pid>/clips/<name>/vista")
+def live_view(pid, name):
+    """Vista con los cambios sin exportar. Si hay que rehacer la base devuelve {job}."""
+    data = request.get_json(force=True)
+    p = engine.load_project(pid)
+    if not _source_ok(p):
+        return jsonify(error=NO_SOURCE), 400
+    clip, s = estudio.draft(p, get_clip(p, name), data)
+    key = estudio.base_key(clip, s)
+    info = estudio.base_info(pid, name, key)
+    prefix = f"{pid}::{name}::vivo::"
+    if info is None:
+        jid = prefix + key
+        for k, j in list(JOBS.items()):   # solo interesa el ultimo cambio
+            if k.startswith(prefix) and k != jid and j["status"] in ("queued", "running"):
+                j["cancel"] = True
+        old = JOBS.get(jid)
+        if old and old["status"] == "error":
+            JOBS.pop(jid)
+            return jsonify(error=old.get("error") or "No se pudo preparar la vista."), 500
+        if not old or old["status"] not in ("queued", "running") or old.get("cancel"):
+            job = JOBS[jid] = {"id": jid, "kind": "vivo", "project": pid, "clip": name, "log": [],
+                               "clips": [], "status": "queued", "progress": 0,
+                               "stage": "Preparando la vista"}
+            threading.Thread(target=_live_base, args=(job, p, clip, s, key), daemon=True).start()
+        return jsonify(job=jid)
+    if data.get("warm"):
+        return jsonify(ready=True)
+    fname, words = estudio.make_view(
+        p, clip, s, key, info,
+        " ".join(w["w"] for w in engine.clip_words(engine.load_words(pid), clip)))
+    out = {k: v for k, v in info.items() if k != "words_at"}
+    out["captions_at"] = [{"t": round(c[0]["s"], 2), "e": round(c[-1]["e"], 2),
+                           "w": " ".join(x["w"] for x in c)} for c in engine.chunk_words(words, 4)]
+    out["words"] = estudio.timed_words(pid, {**clip, "timeline": info["timeline"]}, s)
+    return jsonify(url=f"/vivo/{pid}/{name}/{fname}", base=f"{key}.mp4", **out)
+
+
+@app.get("/vivo/<pid>/<name>/<fname>")
+def live_file(pid, name, fname):
+    return send_from_directory(estudio.live_dir(pid, name), fname, conditional=True, max_age=0)
+
+
+def _clip_file(pid, name):
+    clip = get_clip(engine.load_project(pid), name)
+    b = os.path.basename(request.args.get("base") or "")
+    path = os.path.join(estudio.live_dir(pid, name), b) if b else \
+        os.path.join(engine.project_dir(pid), clip["file"])
+    if not os.path.exists(path):
+        abort(404)
+    return clip, path
+
+
+@app.get("/api/projects/<pid>/clips/<name>/onda")
+def clip_wave(pid, name):
+    return jsonify(estudio.clip_wave(_clip_file(pid, name)[1]))
+
+
+@app.get("/api/projects/<pid>/clips/<name>/tira")
+def clip_strip(pid, name):
+    clip, path = _clip_file(pid, name)
+    n = max(6, min(60, int(request.args.get("n", 20))))
+    f = estudio.strip(path, float(request.args.get("d") or clip.get("final_duration") or 10), n)
+    if not f:
+        abort(404)
+    return send_file(f, max_age=3600)
+
+
+@app.get("/api/projects/<pid>/onda")
+def project_wave(pid):
+    w = estudio.source_wave(engine.load_project(pid))
+    return jsonify(ready=w is not None, wave=w or [])
+
+
+@app.get("/letras/<path:fname>")
+def ui_font(fname):
+    return send_from_directory(engine.FONTS_DIR, fname, max_age=86400)
 
 
 # ------------------------------------------------------------------ arranque

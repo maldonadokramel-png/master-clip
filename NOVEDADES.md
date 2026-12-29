@@ -1,4 +1,4 @@
-## Master Clip 3.0
+## Master Clip 4.0
 
 **Descarga según tu ordenador:**
 - **Windows:** `MasterClipSetup.exe`
@@ -8,15 +8,14 @@
 Si ya tienes Master Clip, instala encima: tus proyectos y tu marca se conservan. Master Clip te avisa solo cuando haya otra nueva.
 
 ### Novedades
-- **Tres modos.** Sacar clips, poner subtítulos al video completo o solo transcribir (Word, SRT, texto y capítulos de YouTube).
-- **50 estilos de subtítulos** con vista previa en movimiento, y puedes guardar los tuyos.
-- **Montaje.** Lo mejor primero, memes que pausan el video, zooms, cambios de cámara, 2 pantallas, color, música y cierre. Todo se mueve en una línea de tiempo.
-- **Portadas.** 16 diseños con el mejor fotograma del clip.
-- **Publicaciones.** Un calendario gratis te avisa a la hora. Opcional: conecta Zernio para publicar solo, o Telegram para recibir los clips.
-- **Más IA, si quieres.** Ideas de títulos, traducción de subtítulos y conexión con tu propia cuenta de Claude, ChatGPT, Gemini u OpenRouter. La IA local sigue siendo gratis.
-- **Continuar.** Si detienes un trabajo o se cierra el programa, sigue donde quedó.
-- **Tus clips, en orden.** Favoritos, publicados, búsqueda y mapa del video.
+- **Diseño nuevo.** Menú lateral con Inicio, Proyectos, Biblioteca, Marca, Publicar y Ajustes. Abajo ves siempre qué está en marcha.
+- **Editor a pantalla completa.** Subtítulos línea por línea, propiedades y línea de tiempo por pistas: subtítulos, video, cámaras, efectos, voz y música.
+- **Vista previa en vivo.** Los cambios de texto, estilo y posición se ven en un par de segundos, sin exportar. Arrastra el título, los subtítulos y el logo sobre el video.
+- **35 diseños de título** con muestra: noticia, urgente, última hora, pregunta, cita, cómic, neón, papel roto y más, con 9 animaciones de entrada. Cambia la letra, el tamaño y los colores.
+- **Deshacer y rehacer** con Ctrl Z y Ctrl Y, y más atajos de teclado.
+- **Revisar clips uno por uno** y quedarte con los buenos sin abrir el editor.
+- **Mapa del programa** con la onda del audio, para ver de dónde salió cada clip.
+- **Buscador** de proyectos y clips con Ctrl K.
+- **Exportar es más rápido** cuando se quitan silencios.
 
 Las reacciones marcadas con 🟠 pueden tener derechos de autor: tú decides si las publicas.
-
-Los instaladores no están firmados: la primera vez, Windows puede mostrar "Windows protegió su PC" (pulsa Más información → Ejecutar de todas formas). En Mac, haz clic derecho → Abrir.

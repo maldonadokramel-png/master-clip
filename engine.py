@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import sys
 import time
 import unicodedata
@@ -82,7 +83,8 @@ DEFAULTS = {
     "zooms": [], "zoom_auto": False, "zoom_sfx": False, "cams": [], "two_x": None,
     "two_x2": None, "look": "ninguno",
     # marca: titulo, logo, marco (overlay) y portada
-    "title_style": "caja", "title_y": 0, "logo_scale": 1.0, "logo_alpha": 1.0,
+    "title_style": "caja", "title_anim": "auto", "title_font": "", "title_size": 1.0,
+    "title_ink": "", "title_box": "", "title_y": 0, "logo_scale": 1.0, "logo_alpha": 1.0,
     "logo_shadow": False, "overlay_on": True, "cover_auto": False, "cover_first": False,
     "cover_design": "caja", "cover_font": "", "cover_color": "", "cover_accent": "",
     "footer": "",
@@ -996,24 +998,23 @@ TITLE_STYLES = {"caja": "Caja de color", "blanco": "Caja blanca", "negro": "Caja
                 "marcador": "Marcador"}
 
 
-def render_title(text, OW, brand_color, style="caja"):
+def render_title(text, OW, brand_color, style="caja", o=None):
     """Titulo gancho (RGBA numpy) para poner encima del video."""
+    import titulos
+    if style in titulos.SPECS:
+        return titulos.render(text, OW, brand_color, style, o)
     from PIL import Image, ImageDraw
-    size = int(OW * (0.062 if style in ("sombra", "marcador") else 0.052))
-    font = _font("PermanentMarker-Regular.ttf" if style == "marcador" else "Poppins-ExtraBold.ttf",
-                 size)
-    max_w = int(OW * 0.80)
-    lines, cur = [], ""
-    for w in text.split():
-        test = (cur + " " + w).strip()
-        if font.getlength(test) <= max_w or not cur:
-            cur = test
-        else:
-            lines.append(cur)
-            cur = w
-    if cur:
-        lines.append(cur)
-    lines = lines[:3]
+    text, o = titulos.clean(text) or " ", o or {}
+    size = int(OW * (0.062 if style in ("sombra", "marcador") else 0.052) * o.get("size", 1))
+    fname = o.get("font") or ("PermanentMarker-Regular.ttf" if style == "marcador"
+                              else "Poppins-ExtraBold.ttf")
+    while True:                             # si no cabe, se achica: nunca se pierde texto
+        font = _font(fname, size)
+        lines = titulos._wrap(text, font, OW * 0.80)
+        if (len(lines) <= 3 and max(font.getlength(x) for x in lines) <= OW * 0.80) \
+                or size < OW * 0.03:
+            break
+        size = int(size * 0.93)
     lh = int(size * (1.5 if style == "linea" else 1.22))
     tw = int(max(font.getlength(l) for l in lines))
     pad_x, pad_y = int(size * 0.6), int(size * 0.35)
@@ -1021,8 +1022,12 @@ def render_title(text, OW, brand_color, style="caja"):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     fill = {"blanco": (255, 255, 255), "negro": (11, 12, 15)}.get(style, hex_rgb(brand_color))
+    if o.get("box"):
+        fill = hex_rgb(o["box"])
     dark_bg = sum(c * k for c, k in zip(fill, (0.299, 0.587, 0.114))) < 120
     ink = (255, 255, 255, 255) if dark_bg else (11, 12, 15, 255)
+    if o.get("ink"):
+        ink = hex_rgb(o["ink"]) + (255,)
     if style in ("caja", "blanco", "negro", "marcador"):
         d.rounded_rectangle([0, 0, W - 1, H - 1], radius=int(size * 0.45), fill=fill + (245,))
     elif style == "franja":
@@ -1034,8 +1039,9 @@ def render_title(text, OW, brand_color, style="caja"):
             d.rounded_rectangle([(W - lw) / 2 - size * .35, y, (W + lw) / 2 + size * .35,
                                  y + size * 1.42], radius=int(size * 0.2), fill=fill + (250,))
         if style == "sombra":
-            d.text(((W - lw) / 2, y - size * 0.12), l, font=font, fill=(255, 255, 255, 255),
-                   stroke_width=max(3, size // 11), stroke_fill=(0, 0, 0, 255))
+            d.text(((W - lw) / 2, y - size * 0.12), l, font=font,
+                   fill=ink if o.get("ink") else (255, 255, 255, 255), stroke_width=max(3, size // 11),
+                   stroke_fill=(fill + (255,)) if o.get("box") else (0, 0, 0, 255))
         else:
             d.text(((W - lw) / 2, y - size * (0.02 if style == "linea" else 0.12)), l, font=font,
                    fill=ink)
@@ -1096,7 +1102,7 @@ def blend(dst, rgba, x, y, alpha_mul=1.0):
 
 
 # ============================================================== caras / hablante
-_YUNET = {"det": None, "size": None}
+_FACES = threading.local()   # un detector por hilo: la vista previa corre aparte de la cola
 _CASCADE = None
 
 
@@ -1105,12 +1111,13 @@ def detect_faces(img):
     global _CASCADE
     h, w = img.shape[:2]
     if os.path.isfile(YUNET_MODEL) and hasattr(cv2, "FaceDetectorYN"):
-        if _YUNET["det"] is None:
-            _YUNET["det"] = cv2.FaceDetectorYN.create(YUNET_MODEL, "", (w, h), 0.7, 0.3, 50)
-        if _YUNET["size"] != (w, h):
-            _YUNET["det"].setInputSize((w, h))
-            _YUNET["size"] = (w, h)
-        _, faces = _YUNET["det"].detect(img)
+        if getattr(_FACES, "det", None) is None:
+            _FACES.det = cv2.FaceDetectorYN.create(YUNET_MODEL, "", (w, h), 0.7, 0.3, 50)
+            _FACES.size = (w, h)
+        if _FACES.size != (w, h):
+            _FACES.det.setInputSize((w, h))
+            _FACES.size = (w, h)
+        _, faces = _FACES.det.detect(img)
         if faces is None:
             return []
         return [f for f in faces if f[3] >= h * 0.06]
@@ -1292,8 +1299,9 @@ def clip_words(words_all, clip):
     cs, ce = clip["start"], clip["end"]
     ws = [dict(w) for w in words_all if w["s"] >= cs - 0.01 and w["e"] <= ce + 0.01]
     edits = clip.get("word_edits")
-    if edits:
-        es, ee = edits[0]["s"], edits[-1]["e"]
+    if edits or (edits is not None and clip.get("edit_span")):
+        # el tramo corregido se guarda aparte: si se borro la primera frase, no debe volver
+        es, ee = clip.get("edit_span") or (edits[0]["s"], edits[-1]["e"])
         ws = ([w for w in ws if w["e"] <= es]
               + [dict(w) for w in edits if w["s"] >= cs - 0.01 and w["e"] <= ce + 0.01]
               + [w for w in ws if w["s"] >= ee])
@@ -1401,7 +1409,8 @@ def _cut_part(src, ivs, out, afx):
     t0 = ivs[0][0]
     rel = [[a - t0, b - t0] for a, b in ivs]
     expr = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in rel)
-    run([FFMPEG, "-y", "-ss", f"{t0:.3f}", "-i", src, "-t", f"{rel[-1][1] + 0.05:.3f}",
+    # -t va antes de -i: si no, al quitar silencios se lee el video hasta el final
+    run([FFMPEG, "-y", "-ss", f"{t0:.3f}", "-t", f"{rel[-1][1] + 0.05:.3f}", "-i", src,
          "-filter_complex",
          f"[0:v]fps={OUT_FPS},select='{expr}',setpts=N/{OUT_FPS}/TB[v];"
          f"[0:a]aselect='{expr}',asetpts=N/SR/TB{afx}[a]",
@@ -1409,9 +1418,65 @@ def _cut_part(src, ivs, out, afx):
          "-crf", "16", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", out])
 
 
+def caption_place(s, OW, OH):
+    if s.get("layout") == "dos" and not s.get("cams") and OH > OW * 1.2:
+        # 2 pantallas: texto en la union y titulo pegado arriba, sin tapar las caras
+        s["cap_y"] = s.get("cap_y") or 0.5
+        s["title_y"] = s.get("title_y") or 0.055
+    return s
+
+
+def text_layers(clip, new_words, s, OW, OH, meme=False):
+    """Titulo, marco, logo y emojis: [(rgba, x, y, desde, hasta)]."""
+    s = caption_place(dict(s), OW, OH)
+    layers = []
+    hook = (clip.get("hook") or "").strip()
+    if s["title_on"] and hook and not meme:
+        import titulos
+        img = render_title(hook, OW, s["brand_color"], s.get("title_style") or "caja",
+                           titulos.options(s))
+        ty = int(OH * (0.11 if OH > OW * 1.5 else 0.06))
+        if s.get("title_y"):
+            ty = int(min(max(0, OH * float(s["title_y"]) - img.shape[0] / 2), OH - img.shape[0]))
+        t_end = s["title_secs"] if s["title_secs"] else 1e9
+        layers += titulos.layers(img, (OW - img.shape[1]) // 2, ty, OW, OH,
+                                 titulos.anim_of(s.get("title_style"), s.get("title_anim")), t_end)
+    op = overlay_path()
+    if s.get("overlay_on") and op:
+        from PIL import Image
+        layers.append((np.array(Image.open(op).convert("RGBA").resize((OW, OH), Image.LANCZOS)),
+                       0, 0, 0, 1e9))
+    lp = logo_path()
+    if s["logo_on"] and lp:
+        img = render_logo(lp, OW, s)
+        la = max(0.05, min(1.0, float(s.get("logo_alpha") or 1)))
+        if la < 1:
+            img[..., 3] = (img[..., 3] * la).astype(np.uint8)
+        m = int(OW * 0.04)
+        pos = s.get("logo_pos", "tr")
+        lx = m if pos.endswith("l") else OW - img.shape[1] - m
+        ly = m if pos.startswith("t") else OH - img.shape[0] - m - (14 if s["progress"] else 0)
+        layers.append((img, lx, ly, 0, 1e9))
+    if s["emojis"] and s["captions"]:
+        emap = clip.get("emojis") or {}
+        size = int(OW * 0.13)
+        ey = OH - caption_y(OW, OH) - int(OW * 0.11) - size
+        last = -10.0
+        for w in new_words:
+            code = emap.get(bare(w["w"]))
+            if code and w["s"] - last > 2.5 and os.path.exists(
+                    os.path.join(EMOJI_DIR, code + ".png")):
+                layers.append((emoji_img(code, size), (OW - size) // 2, ey, w["s"],
+                               w["s"] + 1.1))
+                last = w["s"]
+    return layers
+
+
 def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
     name = clip["name"]
     OW, OH = ASPECTS.get(s["aspect"], ASPECTS["9:16"])
+    if s.get("_vivo"):   # vista previa del editor: a media resolucion
+        OW, OH = OW // 2, OH // 2
     cs, ce = clip["start"], clip["end"]
     ws = clip_words(words_all, clip)
     work = os.path.join(folder, "_tmp")
@@ -1479,10 +1544,7 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
     solid = [(a - 0.05, b + 0.05) for _, a, b in fulls]
     if tl["intro"]:
         solid.append((0, tl["intro"] + 0.3))
-    if s.get("layout") == "dos" and not s.get("cams") and OH > OW * 1.2:
-        # 2 pantallas: texto en la union y titulo pegado arriba, sin tapar las caras
-        s["cap_y"] = s.get("cap_y") or 0.5
-        s["title_y"] = s.get("title_y") or 0.055
+    s = caption_place(s, OW, OH)
     subs = f"{name}.ass"
     if s["captions"]:
         write_ass(os.path.join(work, subs), new_words, s, keywords, OW, OH)
@@ -1504,41 +1566,7 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
             meme = None
         else:
             layers += [(im, x, y, 0, 1e9) for im, x, y in meme.layers]
-    if s["title_on"] and hook and meme is None:
-        img = render_title(hook, OW, s["brand_color"], s.get("title_style") or "caja")
-        ty = int(OH * (0.11 if OH > OW * 1.5 else 0.06))
-        if s.get("title_y"):
-            ty = int(min(max(0, OH * float(s["title_y"]) - img.shape[0] / 2), OH - img.shape[0]))
-        t_end = s["title_secs"] if s["title_secs"] else 1e9
-        layers.append((img, (OW - img.shape[1]) // 2, ty, 0, t_end))
-    op = overlay_path()
-    if s.get("overlay_on") and op:
-        from PIL import Image
-        layers.append((np.array(Image.open(op).convert("RGBA").resize((OW, OH), Image.LANCZOS)),
-                       0, 0, 0, 1e9))
-    lp = logo_path()
-    if s["logo_on"] and lp:
-        img = render_logo(lp, OW, s)
-        la = max(0.05, min(1.0, float(s.get("logo_alpha") or 1)))
-        if la < 1:
-            img[..., 3] = (img[..., 3] * la).astype(np.uint8)
-        m = int(OW * 0.04)
-        pos = s.get("logo_pos", "tr")
-        lx = m if pos.endswith("l") else OW - img.shape[1] - m
-        ly = m if pos.startswith("t") else OH - img.shape[0] - m - (14 if s["progress"] else 0)
-        layers.append((img, lx, ly, 0, 1e9))
-    if s["emojis"] and s["captions"]:
-        emap = clip.get("emojis") or {}
-        size = int(OW * 0.13)
-        ey = OH - caption_y(OW, OH) - int(OW * 0.11) - size
-        last = -10.0
-        for w in new_words:
-            code = emap.get(bare(w["w"]))
-            if code and w["s"] - last > 2.5 and os.path.exists(
-                    os.path.join(EMOJI_DIR, code + ".png")):
-                layers.append((emoji_img(code, size), (OW - size) // 2, ey, w["s"],
-                               w["s"] + 1.1))
-                last = w["s"]
+    layers += text_layers(clip, new_words, s, OW, OH, meme=meme is not None)
 
     box = content_box(cut)
     bx0, by0, bx1, by1 = box
@@ -1646,7 +1674,7 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
                 img = meme.wrap(img)
             for rgba, lx, ly, a, b in layers:
                 if a <= t < b and t < t_end_main:
-                    fade = min(1.0, (t - a) / 0.12) if b < 1e8 else 1.0
+                    fade = min(1.0, (t - a) / 0.12) if 0.2 < b - a < 1.2 else 1.0  # emojis
                     blend(img, rgba, lx, ly, fade)
             if s["progress"]:
                 pw = int(OW * min(1.0, t / max(total_dur, 0.1)))
@@ -1697,6 +1725,9 @@ def render_clip(src, clip, words_all, folder, s, log, cancelled, progress):
             "voiceover": vo_info,
             "timeline": tl, "base_duration": round(base_dur, 2), "zooms": zooms,
             "cams": cams.info(), "cover_file": cover, "cover": cover_cfg,
+            **({"words_at": [{"w": w["w"], "s": round(w["s"], 3), "e": round(w["e"], 3)}
+                             for w in new_words], "main_end": round(t_end_main, 2)}
+               if s.get("_vivo") else {}),
             "captions_at": [{"t": round(ch[0]["s"], 2), "e": round(ch[-1]["e"], 2),
                              "w": " ".join(x["w"] for x in ch)}
                             for ch in chunk_words(new_words, 4)],

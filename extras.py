@@ -25,7 +25,7 @@ import cv2
 import engine
 from engine import DATA_DIR, IS_MAC, IS_WIN, NO_WINDOW, bare, norm
 
-VERSION = "3.0.0"
+VERSION = "4.0.0"
 REPO = "maldonadokramel-png/master-clip"
 UA = {"User-Agent": "MasterClip/" + VERSION}
 
@@ -652,7 +652,7 @@ def selftest():
     fails = []
     for mod in ("cv2", "faster_whisper", "ctranslate2", "piper_tts", "onnxruntime", "flask",
                 "yt_dlp", "PIL", "reacciones", "memes", "resumen", "indicaciones",
-                "estilos", "montaje", "portadas", "transcribir", "publicar", "ia"):
+                "estilos", "titulos", "montaje", "portadas", "transcribir", "publicar", "ia"):
         try:
             __import__(mod)
             res[mod] = "ok"
