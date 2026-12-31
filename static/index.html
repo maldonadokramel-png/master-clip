@@ -827,7 +827,7 @@ $("#go").onclick=async()=>{const url=$("#url").value.trim();if(!files.length&&!u
         ids.push((await post("/api/jobs",{project:up.project,title:up.title,opts:o})).id)}}
     else for(const u of splitLinks(url))ids.push((await post("/api/jobs",{url:u,opts:o})).id);
     current=ids[0];setFile(null);$("#file").value="";$("#url").value="";$("#oText").value="";$("#oPrev").innerHTML="";$("#orders").open=false;$("#go").disabled=false;poll();loadProjects()}
-  catch(e){showProgress({stage:"Error",progress:0,log:[],error:"No se pudo empezar. Revisa el enlace o la ruta."});$("#go").disabled=false}};
+  catch(e){showProgress({stage:"Error",progress:0,log:[],error:e instanceof TypeError||e instanceof ProgressEvent?"El motor de Master Clip está cerrado. Cierra esta ventana y abre el programa de nuevo.":"No se pudo empezar. Revisa el enlace o la ruta."});$("#go").disabled=false}};
 $("#cancel").onclick=()=>current&&post(`/api/jobs/${encodeURIComponent(current)}/cancel`);
 $("#openFolder").onclick=()=>current&&post(`/api/open/${current}`);
 $("#allFolder").onclick=e=>{e.preventDefault();post("/api/open-all")};

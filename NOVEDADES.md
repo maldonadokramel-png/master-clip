@@ -1,4 +1,4 @@
-## Master Clip 4.0
+## Master Clip 4.0.1
 
 **Descarga según tu ordenador:**
 - **Windows:** `MasterClipSetup.exe`
@@ -7,7 +7,11 @@
 
 Si ya tienes Master Clip, instala encima: tus proyectos y tu marca se conservan. Master Clip te avisa solo cuando haya otra nueva.
 
-### Novedades
+### Arreglado en la 4.0.1
+- **El programa ya no se queda sin hacer clips.** En algunos PC con Windows, el motor se apagaba a los pocos segundos aunque la ventana siguiera abierta.
+- Si el motor se cierra, ahora el programa te lo dice claramente.
+
+### Novedades de la 4.0
 - **Diseño nuevo.** Menú lateral con Inicio, Proyectos, Biblioteca, Marca, Publicar y Ajustes. Abajo ves siempre qué está en marcha.
 - **Editor a pantalla completa.** Subtítulos línea por línea, propiedades y línea de tiempo por pistas: subtítulos, video, cámaras, efectos, voz y música.
 - **Vista previa en vivo.** Los cambios de texto, estilo y posición se ven en un par de segundos, sin exportar. Arrastra el título, los subtítulos y el logo sobre el video.

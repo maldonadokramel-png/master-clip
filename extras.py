@@ -25,7 +25,7 @@ import cv2
 import engine
 from engine import DATA_DIR, IS_MAC, IS_WIN, NO_WINDOW, bare, norm
 
-VERSION = "4.0.0"
+VERSION = "4.0.1"
 REPO = "maldonadokramel-png/master-clip"
 UA = {"User-Agent": "MasterClip/" + VERSION}
 

@@ -1,6 +1,6 @@
 ; Inno Setup: crea MasterClipSetup.exe a partir de dist\MasterClip
 #define AppName "Master Clip"
-#define AppVersion "4.0.0"
+#define AppVersion "4.0.1"
 #define AppExe "MasterClip.exe"
 
 [Setup]

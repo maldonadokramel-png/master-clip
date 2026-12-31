@@ -1527,7 +1527,7 @@ def window_args(exe):
     return [exe, f"--app={URL}", f"--user-data-dir={prof}", "--window-size=1340,900",
             "--no-first-run", "--no-default-browser-check", "--disable-extensions",
             "--disable-features=Translate,msEdgeSidebarV2,msUndersideButton",
-            "--disable-sync", "--hide-crash-restore-bubble"]
+            "--disable-sync", "--disable-background-mode", "--hide-crash-restore-bubble"]
 
 
 def open_window():
@@ -1553,25 +1553,27 @@ def run_window_windows():
     if proc is None:
         return False
     proc.wait()
-    # el perfil propio puede seguir vivo un instante (otra ventana abierta): esperar
-    prof = os.path.join(engine.DATA_DIR, "ventana")
-    for _ in range(3):
+    # Edge puede relanzarse a si mismo: el proceso que abrimos termina, pero la ventana
+    # sigue en pantalla. Solo se cierra todo cuando el perfil lleva unos segundos libre.
+    lock = os.path.join(engine.DATA_DIR, "ventana", "lockfile")
+    free = 0
+    while free < 4:
         time.sleep(1)
-        if not _profile_in_use(prof):
-            break
+        free = 0 if _locked(lock) else free + 1
     quit_all()
     return True
 
 
-def _profile_in_use(prof):
-    """True si queda alguna ventana de Master Clip abierta (otra instancia del perfil)."""
+def _locked(path):
+    """True mientras una ventana usa el perfil: Edge y Chrome mantienen abierto ese archivo
+    y Windows lo borra solo cuando se cierra la ultima."""
     try:
-        r = subprocess.run(["wmic", "process", "where", "name='msedge.exe' or name='chrome.exe'",
-                            "get", "CommandLine"], capture_output=True, text=True,
-                           creationflags=engine.NO_WINDOW, timeout=5)
-        return prof.lower() in r.stdout.lower()
-    except Exception:  # noqa: BLE001
+        with open(path, "rb"):
+            return False
+    except FileNotFoundError:
         return False
+    except OSError:
+        return True
 
 
 def run_window_mac():

@@ -89,7 +89,7 @@ if IS_MAC:
         name="Master Clip.app",
         icon=icon,
         bundle_identifier="app.masterclip",
-        version="4.0.0",
+        version="4.0.1",
         info_plist={
             "CFBundleDisplayName": "Master Clip",
             "LSUIElement": True,          # vive en la barra de menus, sin icono en el Dock
